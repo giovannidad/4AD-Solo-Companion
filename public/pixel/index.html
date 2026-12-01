@@ -12,6 +12,8 @@
   #barra button:active { background: #3b3249; }
   #barra label { display: inline-flex; gap: 6px; align-items: center; }
   #barra .suggerimento { opacity: .7; margin-left: auto; }
+  #info { position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 2; max-width: calc(100vw - 24px); padding: 6px 12px; border-radius: 8px; background: rgba(15, 12, 20, .88); border: 1px solid #3b3249; text-align: center; pointer-events: none; }
+  #info b { color: #e8c850; font-weight: 600; }
   #scena { position: fixed; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; cursor: pointer; }
 </style>
 </head>
@@ -24,6 +26,7 @@
   <span class="suggerimento">Tocca un quadretto: il gruppo ci cammina passando per le porte.</span>
 </div>
 <canvas id="scena"></canvas>
+<div id="info" style="display:none"></div>
 <script type="module" src="pixel.js"></script>
 </body>
 </html>
