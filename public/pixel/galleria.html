@@ -30,6 +30,16 @@ function sezione(titolo, elenco) {
   }
   radice.append(h, g);
 }
+// viste: fronte, dietro, lato e le due falcate
+const sez = document.createElement('div');
+sez.innerHTML = '<h2>Viste e passi (fronte, dietro, lato, falcata 1 e 2)</h2>';
+const gv = document.createElement('div'); gv.className = 'griglia'; gv.style.gridTemplateColumns = 'repeat(auto-fill, minmax(330px, 1fr))';
+for (const [id, nome] of [...ELENCO_EROI, ['troll', 'Troll'], ['scheletri-zombi', 'Scheletro']]) {
+  const c = document.createElement('div'); c.className = 'scheda'; c.style.display = 'flex'; c.style.flexWrap = 'wrap'; c.style.justifyContent = 'center'; c.style.gap = '2px';
+  for (const [v, p] of [['fronte', 0], ['dietro', 0], ['lato', 0], ['lato', 1], ['lato', 2], ['fronte', 1], ['fronte', 2]]) { const cv = sprite(id, v, p).canvas(3); cv.style.width = cv.style.height = '72px'; c.append(cv); }
+  const l = document.createElement('small'); l.style.width = '100%'; l.textContent = nome; c.append(l); gv.append(c);
+}
+sez.append(gv); radice.append(sez);
 sezione('Classi base', ELENCO_EROI);
 sezione('Mostri del manuale', ELENCO_MOSTRI);
 sezione('Classi dei supplementi', ELENCO_EROI_EXTRA);
