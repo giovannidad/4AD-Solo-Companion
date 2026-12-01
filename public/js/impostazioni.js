@@ -2,6 +2,7 @@
 import { h, modal, toast } from './util.js';
 import * as dice from './dice.js';
 import * as mappa from './map2d.js';
+import * as Pixel from './pixel/vista.js';
 import { api } from './api.js';
 import { S } from './state.js';
 
@@ -30,6 +31,12 @@ export async function apriImpostazioni({ leggera } = {}) {
   modal('Impostazioni', (b, close) => {
     const a = dadi3d.aspetto;
     if (leggera) b.append(h('p', { class: 'warn-box' }, 'La qualità «Leggera» disattiva i dadi 3D: scegli «Alta» in alto per usare queste opzioni.'));
+    b.append(h('h4', {}, 'Aspetto della mappa'));
+    const scelta = on => { Pixel.setPreferenza(on); aggiornaAspetto(); };
+    const radio = (valore, titolo, descr) => h('label', { class: 'chk' }, h('input', { type: 'radio', name: 'aspetto-mappa', checked: Pixel.preferenza() === valore, onchange: () => scelta(valore) }), h('span', {}, h('b', {}, titolo), ` — ${descr}`));
+    const nota = h('p', { class: 'hint' });
+    const aggiornaAspetto = () => { nota.textContent = Pixel.disponibile() ? (Pixel.preferenza() ? 'In questa avventura la mappa è in pixel art.' : 'In questa avventura la mappa è quella classica.') : 'La vista pixel art vale per le avventure scritte (moduli e campagne narrative). I dungeon a tessere casuali restano nella vista classica. La scelta vale da subito e viene ricordata.'; };
+    b.append(radio(false, 'Classica', 'foglio quadrettato con le tessere disegnate a matita'), radio(true, 'Pixel art', 'dungeon a quadretti con gli eroi e i mostri come figurine in pixel art che camminano da una stanza all’altra'), nota); aggiornaAspetto();
     b.append(h('h4', {}, 'Mappa'));
     b.append(h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: mappa.opzioni.snap, onchange: ev => mappa.setSnap(ev.target.checked) }), 'Snap to grid: le stanze si agganciano ai quadretti del foglio (tieni premuto Alt mentre trascini per muoverle liberamente)'));
     b.append(h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: mappa.opzioni.assist, onchange: ev => mappa.setAssist(ev.target.checked) }), 'Posizionamento assistito: la nuova stanza si appoggia a una porta libera della precedente (frecce arancioni; clicca una freccia per scegliere un’altra uscita)'));

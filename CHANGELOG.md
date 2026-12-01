@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.22.0
+- **Vista pixel art della mappa (a scelta):** nelle avventure scritte (moduli e campagne narrative) si può scegliere tra la mappa classica, a foglio quadrettato, e una mappa in pixel art. Si cambia con il pulsante «Pixel art» / «Mappa classica» sopra la mappa oppure in Impostazioni → «Aspetto della mappa»; la scelta vale da subito e viene ricordata. I dungeon a tessere casuali restano nella vista classica.
+- **Nella vista pixel art:** il dungeon è a quadretti con pavimento di lastre, pareti, torce e porte che si aprono; compaiono solo le stanze già visitate, con la nebbia di guerra e la lanterna. Gli eroi del gruppo sono figurine con l'aspetto della loro classe (25 classi, con le viste di fronte, da dietro e di lato) e camminano da una stanza all'altra attraverso le porte. Quando si apre una porta con un clic sul rombo dorato (o con il pulsante del pannello Esplora), il gruppo ci passa davvero.
+- **Mostri, bauli e trappole:** i mostri dell'incontro compaiono nella stanza (figure per i mostri del manuale e dei supplementi) e gli eroi si dispongono attorno a loro; durante il combattimento gli eroi scattano, i mostri lampeggiano e svaniscono, e i punti vita feriti si vedono sopra le figure. Le stanze con un tesoro hanno un baule che si apre a scontro finito; quelle con una trappola mostrano il segno rimasto dopo lo scatto.
+- Zoom con rotellina o pizzico, trascinamento per spostarsi, «Adatta» per vedere tutte le stanze visitate. Le regole, i dadi e il salvataggio non cambiano: la vista rispecchia soltanto lo stato della partita.
+- Galleria di tutte le figure in `pixel/galleria.html`.
+
 ## 1.21.0
 - **Nuova resa delle mappe a inchiostro:** pareti nere spesse con angoli morbidi sui gradini, pavimento chiaro con griglia sottile, tratteggio a penna fuori dalle pareti e colonne nelle sale rettangolari grandi.
 - **Dungeon della campagna «Il Cartografo dell'Oblio» rigenerati:** sale a cupola, ovali, grotte irregolari e sale lunghe con nicchie; corridoi dritti, a curva, a S, ad arco o a gradini. Stesso numero di stanze di prima (25, 15, 23, 24 e 22); trama, mostri, tesori e finali non cambiano.
