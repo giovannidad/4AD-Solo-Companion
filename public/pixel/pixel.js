@@ -1,5 +1,6 @@
 // Prototipo: dungeon in pixel art con gli eroi che camminano quadretto per quadretto (nessuna immagine: tutto disegnato da codice).
 import { celleDi } from '../js/modulo.js';
+import { sprite } from './sprites.js';
 
 const T = 16;                                   // pixel per quadretto
 const LATI = { n: [0, -1], s: [0, 1], o: [-1, 0], e: [1, 0] };
@@ -186,53 +187,21 @@ function disegnaPorta(g, p, camX, camY) {
 }
 
 // ---------- eroi ----------
-const CLASSI = [
-  { nome: 'Guerriero', corpo: '#9a3b3b', altro: '#c9ccd6', pelle: '#e0b08a', capelli: '#5a3a22', arma: 'spada', elmo: true },
-  { nome: 'Chierico', corpo: '#e8e4f0', altro: '#e0b94a', pelle: '#e8c4a0', capelli: '#8a6a3a', arma: 'mazza' },
-  { nome: 'Elfo del fuoco', corpo: '#c4561f', altro: '#ffd36a', pelle: '#d9a27a', capelli: '#e8e0c8', arma: 'bastone', cappello: 'punta' },
-  { nome: 'Arlecchino', corpo: '#c43a5a', altro: '#e8c63a', pelle: '#e8c4a0', capelli: '#2a2030', arma: 'nessuna', cappello: 'corna' }
-];
+const CLASSI = [{ id: 'guerriero' }, { id: 'chierico' }, { id: 'mago' }, { id: 'furfante' }].map(c => ({ ...c }));
 const r = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const tele = new Map();
+function telaSprite(id, specchiata) {
+  const k = id + (specchiata ? '|o' : ''); if (tele.has(k)) return tele.get(k);
+  const sp = sprite(id), c = sp.canvas(1);
+  let out = c;
+  if (specchiata) { out = document.createElement('canvas'); out.width = out.height = c.width; const g2 = out.getContext('2d'); g2.translate(c.width, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); }
+  tele.set(k, out); return out;
+}
 function disegnaEroe(g, h, x, y, t) {   // (x, y): piedi al centro
-  const c = h.def, d = h.dir, mov = h.moving, fase = mov ? Math.floor(h.walk * 2.2) % 4 : 0, su = mov && (fase === 1 || fase === 3) ? 1 : 0;
-  y -= su ? 0 : 0;
-  r(g, 'rgba(0,0,0,.38)', x - 5, y - 2, 10, 2); r(g, 'rgba(0,0,0,.25)', x - 4, y - 3, 8, 1);
-  const botte = '#2b2433', calza = '#4a3f58';
-  if (d === 'e' || d === 'o') {
-    const aperto = mov && (fase === 1 || fase === 3), dir = d === 'e' ? 1 : -1;
-    r(g, calza, x - 1 - (aperto ? 2 * dir : 0), y - 4, 2, 3); r(g, botte, x - 1 - (aperto ? 2 * dir : 0), y - 1, 2, 1);
-    r(g, calza, x - 1 + (aperto ? 2 * dir : 0), y - 4, 2, 3 - (fase === 3 ? 1 : 0)); r(g, botte, x - 1 + (aperto ? 2 * dir : 0), y - 1 - (fase === 3 ? 1 : 0), 2, 1);
-  } else {
-    const l = fase === 1 ? 1 : 0, rr = fase === 3 ? 1 : 0;
-    r(g, calza, x - 3, y - 4, 2, 3 - l); r(g, botte, x - 3, y - 1 - l, 2, 1);
-    r(g, calza, x + 1, y - 4, 2, 3 - rr); r(g, botte, x + 1, y - 1 - rr, 2, 1);
-  }
-  const by = y - 10 - (mov && su ? 0 : 0);
-  // corpo
-  const lato = d === 'e' || d === 'o';
-  const bw = lato ? 6 : 8, bx = x - bw / 2;
-  r(g, c.corpo, bx, by, bw, 6);
-  if (c.nome === 'Arlecchino') { r(g, c.altro, bx + (lato ? 3 : 4), by, lato ? 3 : 4, 6); r(g, '#2a2030', bx + 1, by + 2, bw - 2, 1); }
-  else if (c.nome === 'Guerriero') { r(g, c.altro, bx + 1, by + 1, bw - 2, 2); r(g, '#5a3a22', bx, by + 4, bw, 1); }
-  else if (c.nome === 'Chierico') { r(g, c.altro, x - 1, by, 2, 6); r(g, c.altro, bx, by + 5, bw, 1); }
-  else { r(g, c.altro, bx, by + 4, bw, 1); r(g, '#8a3a12', bx, by + 5, bw, 1); }
-  // braccia
-  const sw = mov ? (fase === 1 ? -1 : fase === 3 ? 1 : 0) : 0;
-  if (!lato) { r(g, c.corpo, x - 6, by + 1 + sw, 2, 4); r(g, c.pelle, x - 6, by + 5 + sw, 2, 1); r(g, c.corpo, x + 4, by + 1 - sw, 2, 4); r(g, c.pelle, x + 4, by + 5 - sw, 2, 1); }
-  else { const ax = d === 'e' ? x : x - 2; r(g, c.corpo, ax, by + 1 + sw, 2, 4); r(g, c.pelle, ax, by + 5 + sw, 2, 1); }
-  // arma
-  if (c.arma === 'spada') { const ax = lato ? (d === 'e' ? x + 2 : x - 3) : x + 6; r(g, '#d8dbe6', ax, by - 1, 1, 7); r(g, '#8a6a3a', ax - 1, by + 5, 3, 1); }
-  else if (c.arma === 'mazza') { const ax = lato ? (d === 'e' ? x + 2 : x - 3) : x + 6; r(g, '#7a5a3a', ax, by + 1, 1, 6); r(g, '#c9ccd6', ax - 1, by - 1, 3, 3); }
-  else if (c.arma === 'bastone') { const ax = lato ? (d === 'e' ? x + 2 : x - 3) : x + 6; r(g, '#7a5a3a', ax, by - 3, 1, 10); r(g, (Math.floor(t * 6) % 2) ? '#ff9a3a' : '#ffd36a', ax - 1, by - 5, 3, 2); }
-  // testa
-  const hy = by - 6;
-  r(g, c.pelle, x - 3, hy, 6, 6);
-  if (d === 's') { r(g, '#241a1a', x - 2, hy + 3, 1, 1); r(g, '#241a1a', x + 1, hy + 3, 1, 1); }
-  else if (d === 'e') { r(g, '#241a1a', x + 1, hy + 3, 1, 1); } else if (d === 'o') { r(g, '#241a1a', x - 2, hy + 3, 1, 1); }
-  if (c.elmo) { r(g, c.altro, x - 3, hy - 1, 6, 3); r(g, '#8a929f', x - 3, hy + 2, 6, 1); r(g, '#c24a4a', x - 1, hy - 3, 2, 2); if (d === 's') r(g, c.pelle, x - 2, hy + 3, 4, 3), r(g, '#241a1a', x - 2, hy + 3, 1, 1), r(g, '#241a1a', x + 1, hy + 3, 1, 1); }
-  else if (c.cappello === 'punta') { r(g, '#c4561f', x - 4, hy, 8, 2); r(g, '#c4561f', x - 2, hy - 2, 4, 2); r(g, '#c4561f', x - 1, hy - 4, 2, 2); if (d === 'n') r(g, c.capelli, x - 3, hy + 2, 6, 4); }
-  else if (c.cappello === 'corna') { r(g, c.corpo, x - 3, hy - 1, 3, 3); r(g, c.altro, x, hy - 1, 3, 3); r(g, c.corpo, x - 5, hy - 3, 2, 3); r(g, c.altro, x + 3, hy - 3, 2, 3); r(g, '#d6b24a', x - 5, hy - 4, 1, 1); r(g, '#d6b24a', x + 4, hy - 4, 1, 1); if (d === 'n') r(g, c.capelli, x - 3, hy + 2, 6, 4); }
-  else { r(g, c.capelli, x - 3, hy - 1, 6, 3); if (d === 'n') r(g, c.capelli, x - 3, hy + 2, 6, 4); else if (d !== 's') r(g, c.capelli, d === 'e' ? x - 3 : x + 1, hy + 2, 2, 3); }
+  const mov = h.moving, fase = mov ? Math.floor(h.walk * 2.2) % 4 : 0, su = mov && (fase === 1 || fase === 3) ? 1 : 0;
+  r(g, 'rgba(0,0,0,.38)', x - 6, y - 2, 12, 2); r(g, 'rgba(0,0,0,.25)', x - 5, y - 3, 10, 1);
+  const respiro = !mov && Math.floor(t * 1.6 + h.x * 3) % 2 ? 0 : 0;
+  g.drawImage(telaSprite(h.def.id, h.dir === 'o'), Math.round(x - 12 + (mov ? (fase === 1 ? -1 : fase === 3 ? 1 : 0) * 0 : 0)), Math.round(y - 23 - su + respiro));
 }
 
 // ---------- gruppo e movimento ----------

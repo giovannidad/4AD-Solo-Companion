@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galleria pixel art – eroi e mostri</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #14101a; color: #d9d2e3; font: 14px/1.4 system-ui, sans-serif; padding: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 22px 0 8px; color: #e8c850; }
+  .griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .scheda { background: #1e1826; border: 1px solid #332a40; border-radius: 8px; padding: 8px; text-align: center; }
+  .scheda canvas { image-rendering: pixelated; background: radial-gradient(circle at 50% 70%, #3a3046, #231c2c); border-radius: 6px; width: 120px; height: 120px; }
+  .scheda small { display: block; margin-top: 4px; }
+</style>
+</head>
+<body>
+<h1>Eroi e mostri in pixel art</h1>
+<div>Sprite 24×24 disegnati da codice (luci, ombre e contorno automatici).</div>
+<div id="radice"></div>
+<script type="module">
+import { sprite, ELENCO_EROI, ELENCO_EROI_EXTRA, ELENCO_MOSTRI } from './sprites.js';
+const radice = document.getElementById('radice');
+function sezione(titolo, elenco) {
+  const h = document.createElement('h2'); h.textContent = titolo; const g = document.createElement('div'); g.className = 'griglia';
+  for (const [id, nome] of elenco) {
+    const s = sprite(id); const c = document.createElement('div'); c.className = 'scheda';
+    if (s) { const cv = s.canvas(5); c.append(cv); } else c.append('—');
+    const l = document.createElement('small'); l.textContent = nome; c.append(l); g.append(c);
+  }
+  radice.append(h, g);
+}
+sezione('Classi base', ELENCO_EROI);
+sezione('Mostri del manuale', ELENCO_MOSTRI);
+sezione('Classi dei supplementi', ELENCO_EROI_EXTRA);
+</script>
+</body>
+</html>
