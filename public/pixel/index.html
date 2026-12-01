@@ -14,6 +14,8 @@
   #barra .suggerimento { opacity: .7; margin-left: auto; }
   #info { position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 2; max-width: calc(100vw - 24px); padding: 6px 12px; border-radius: 8px; background: rgba(15, 12, 20, .88); border: 1px solid #3b3249; text-align: center; pointer-events: none; }
   #info b { color: #e8c850; font-weight: 600; }
+  #avviso { position: fixed; left: 50%; transform: translateX(-50%); top: 56px; z-index: 2; max-width: calc(100vw - 24px); padding: 7px 14px; border-radius: 8px; background: rgba(40, 28, 12, .92); border: 1px solid #8a6a30; text-align: center; pointer-events: none; }
+  #avviso b { color: #f2c230; }
   #scena { position: fixed; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; cursor: pointer; }
 </style>
 </head>
@@ -27,6 +29,7 @@
 </div>
 <canvas id="scena"></canvas>
 <div id="info" style="display:none"></div>
+<div id="avviso" style="display:none"></div>
 <script type="module" src="pixel.js"></script>
 </body>
 </html>
