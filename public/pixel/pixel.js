@@ -71,6 +71,7 @@ async function carica(file) {
     for (const k of dist.keys()) { const e = Math.hypot((k % W) - t.x, ((k / W) | 0) - t.y); D2.luceTorce[k] = Math.max(D2.luceTorce[k], Math.max(0, 1 - Math.max(0, e - 1) / 3.6) * 0.85); }
   }
   D2.mostri = piazzaMostri(D2);
+  piazzaOggetti(D2);
   D2.scoperta = new Uint8Array(W * H); D2.visibile = new Uint8Array(W * H); D2.sporco = true;
   D2.base = disegnaBase(D2);
   return D2;
@@ -107,7 +108,50 @@ function piazzaMostri(D) {
   });
   return out;
 }
-const cellaMostri = () => new Set(D.mostri.map(m => m.k));
+const cellaMostri = () => new Set([...D.mostri.map(m => m.k), ...D.bauli.map(b => b.k)]);   // ostacoli: mostri e bauli
+
+// ---------- bauli e trappole ----------
+const MODELLI_TRAPPOLA = ['Botola', 'Gas velenoso', 'Lance', 'Masso gigante', 'Dardo', 'Tagliola'];
+function piazzaOggetti(D) {
+  D.bauli = []; D.trappole = [];
+  const occ = new Set(D.mostri.map(m => m.k));
+  const vicinoPorta = k => { const x = k % D.W, y = (k / D.W) | 0; return [...D.porte.values()].some(p => Math.abs((p.orizz ? p.x + 0.5 : p.x) - (x + 0.5)) < 1.6 && Math.abs((p.orizz ? p.y : p.y + 0.5) - (y + 0.5)) < 1.6); };
+  D.tutte.forEach(({ s }, i) => {
+    if (s.tipo === 'corridoio') return;
+    const tes = (s.contenuto || []).filter(c => c.tipo === 'tesoro'), tra = (s.contenuto || []).find(c => c.tipo === 'trappola');
+    if (!tes.length && !tra) return;
+    const celle = []; for (let k = 0; k < D.stanza.length; k++) if (D.stanza[k] === i) celle.push(k);
+    const liberi = () => celle.filter(k => !occ.has(k));
+    const ordina = (arr, n) => arr.map(k => [hash(k % D.W, (k / D.W) | 0, n + i), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+    if (tes.length) {
+      const buone = liberi().filter(k => !vicinoPorta(k)), alMuro = buone.filter(k => { const e = D.lati.get(`h:${k % D.W},${(k / D.W) | 0}`); return e && e.sotto && !e.sopra; });
+      const k = ordina(alMuro.length ? alMuro : buone.length ? buone : liberi(), 700)[0];
+      if (k !== undefined) { occ.add(k); D.bauli.push({ k, x: (k % D.W) + 0.5, y: ((k / D.W) | 0) + 0.5, stanza: i, voci: tes, aperto: 0 }); }
+    }
+    if (tra) {
+      // due passi dentro dalla porta d'ingresso, così scatta quando il gruppo entra
+      const porte = [...D.porte.values()].filter(p => !p.segreta && (D.stanza[p.a] === i) !== (D.stanza[p.b] === i));
+      let k;
+      if (porte.length) {
+        const p = ordina(porte.map(q => D.stanza[q.a] === i ? q.a : q.b), 800)[0], dist = new Map([[p, 0]]), coda = [p];
+        for (let q = 0; q < coda.length; q++) for (const n of D.adiacenze[coda[q]]) if (D.stanza[n] === i && !dist.has(n)) { dist.set(n, dist.get(coda[q]) + 1); coda.push(n); }
+        k = ordina([...dist].filter(([c, d]) => d === 2 && !occ.has(c)).map(a => a[0]), 810)[0];
+      }
+      if (k === undefined) k = ordina(liberi(), 820)[0];
+      if (k !== undefined) { occ.add(k); const modello = tra.modello || MODELLI_TRAPPOLA[Math.floor(hash(i, 4, 11) * MODELLI_TRAPPOLA.length)]; D.trappole.push({ k, x: (k % D.W) + 0.5, y: ((k / D.W) | 0) + 0.5, stanza: i, modello, liv: tra.liv, stato: 0, t: 0 }); }
+    }
+  });
+}
+function testoBottino(b) {
+  const out = [];
+  for (const v of b.voci) {
+    for (const f of v.fisso || []) out.push(f.tipo === 'oro' ? `${f.valore} p.o.` : f.tipo === 'gemma' ? `gemma (${f.valore} p.o.)` : f.tipo === 'gioiello' ? `gioiello (${f.valore} p.o.)` : f.testo || f.tipo);
+    if (v.tira) out.push(`${1 + Math.floor(Math.random() * 6) + (v.mod || 0)} p.o. (tiro casuale)`);
+  }
+  return out.join('; ') || 'niente di valore';
+}
+const avvisoEl = document.getElementById('avviso'); let avvisoT = null;
+function avviso(html, sec = 4.5) { avvisoEl.innerHTML = html; avvisoEl.style.display = ''; clearTimeout(avvisoT); avvisoT = setTimeout(() => { avvisoEl.style.display = 'none'; }, sec * 1000); }
 
 function trovaTorce(D) {
   const out = [];
@@ -237,7 +281,9 @@ function disegnaEroe(g, h, x, y, t) {   // (x, y): piedi al centro
   const mov = h.moving, fase = mov ? Math.floor(h.walk * 2.2) % 4 : 0, passo = fase === 1 ? 1 : fase === 3 ? 2 : 0, su = mov && passo === 0 ? 1 : 0;
   r(g, 'rgba(0,0,0,.38)', x - 6, y - 2, 12, 2); r(g, 'rgba(0,0,0,.25)', x - 5, y - 3, 10, 1);
   const lancio = h.atk ? Math.sin(Math.min(1, h.atk.t / DUR_COLPO) * Math.PI) * 5 : 0;
-  g.drawImage(telaSprite(h.def.id, h.dir, passo), Math.round(x - 12 + (h.atk ? h.atk.dx * lancio : 0)), Math.round(y - 23 - su + (h.atk ? h.atk.dy * lancio * 0.6 : 0)));
+  const tela = telaSprite(h.def.id, h.dir, passo), px = Math.round(x - 12 + (h.atk ? h.atk.dx * lancio : 0)), py = Math.round(y - 23 - su + (h.atk ? h.atk.dy * lancio * 0.6 : 0));
+  g.drawImage(tela, px, py);
+  if (h.ferito > 0 && Math.floor(h.ferito * 16) % 2) { g.globalAlpha = .65; g.drawImage(tintaRossa(tela), px, py); g.globalAlpha = 1; }
 }
 
 
@@ -280,8 +326,8 @@ function testoStanza() {
   const s = D.tutte[i].s, nel = D.mostri.filter(m => m.stanza === i);
   const conta = new Map(); for (const m of nel) conta.set(m.nome, (conta.get(m.nome) || 0) + 1);
   const elenco = [...conta].map(([n, q]) => q > 1 ? `${n} ×${q}` : n).join(', ');
-  const aveva = (s.contenuto || []).some(c => c.tipo === 'mostri');
-  return `<b>${s.nome || ''}</b>${elenco ? ` — ⚔ ${elenco}` : aveva ? ' — ✓ ripulita' : ''}`;
+  const aveva = (s.contenuto || []).some(c => c.tipo === 'mostri'), bau = D.bauli.find(b => b.stanza === i && !b.aperto);
+  return `<b>${s.nome || ''}</b>${elenco ? ` — ⚔ ${elenco}` : aveva ? ' — ✓ ripulita' : ''}${bau && !elenco ? ' — 💰 un baule' : ''}`;
 }
 
 // ---------- combattimento al clic ----------
@@ -330,6 +376,74 @@ function mostroSotto(wx, wy) {   // mostro disegnato sotto il punto (pixel del m
     if (wx >= cx - 9 && wx <= cx + 9 && wy >= base - 22 && wy <= base + 2) { const d = Math.abs(wx - cx) + Math.abs(wy - (base - 8)); if (d < bd) { bd = d; best = m; } }
   }
   return best;
+}
+
+// ---------- disegno di bauli e trappole ----------
+function disegnaBaule(g, x, y, ap) {
+  const bx = Math.round(x) - 7, by = Math.round(y) - 12;
+  r(g, 'rgba(0,0,0,.35)', bx, by + 11, 14, 2);
+  r(g, '#2a1a10', bx, by + 4, 14, 8); r(g, '#8a5a2a', bx + 1, by + 7, 12, 4); r(g, '#6a4220', bx + 1, by + 9, 12, 1);
+  if (ap) {
+    r(g, '#3a2410', bx + 1, by + 4, 12, 3);
+    r(g, '#2a1a10', bx, by - 2, 14, 5); r(g, '#a06a30', bx + 1, by - 1, 12, 3);
+    r(g, '#f4d850', bx + 3, by + 5, 2, 1); r(g, '#f4d850', bx + 7, by + 4, 3, 1); r(g, '#fff0a0', bx + 9, by + 5, 1, 1);
+  } else {
+    r(g, '#a06a30', bx + 1, by + 4, 12, 4); r(g, '#c88a48', bx + 1, by + 4, 12, 1);
+    r(g, '#c8b050', bx + 3, by + 4, 2, 8); r(g, '#c8b050', bx + 9, by + 4, 2, 8); r(g, '#e8d060', bx + 6, by + 7, 2, 3); r(g, '#2a1a10', bx + 7, by + 8, 1, 1);
+  }
+}
+function disegnaTrappola(g, tr, cx, cy) {   // segno rimasto dopo lo scatto
+  const x = Math.round(tr.x * T - cx), y = Math.round(tr.y * T - cy), m = tr.modello;
+  if (/botola/i.test(m)) { r(g, '#3a3040', x - 6, y - 5, 12, 10); r(g, '#0c0a10', x - 5, y - 4, 10, 8); r(g, '#7a5a30', x - 5, y - 4, 10, 2); }
+  else if (/gas/i.test(m)) { g.globalAlpha = .45; r(g, '#6aaa3a', x - 6, y - 3, 12, 6); r(g, '#8ac84a', x - 3, y - 5, 6, 4); g.globalAlpha = 1; }
+  else if (/lance/i.test(m)) { for (const [a, b] of [[-5, -4], [1, -4], [-5, 1], [1, 1]]) { r(g, '#17141b', x + a, y + b, 4, 4); r(g, '#8a8494', x + a + 1, y + b + 1, 2, 2); } }
+  else if (/masso/i.test(m)) { r(g, '#4a4552', x - 6, y - 2, 12, 6); r(g, '#6a6470', x - 5, y - 4, 7, 5); r(g, '#85808f', x - 3, y - 5, 4, 2); r(g, '#5a5462', x + 2, y - 1, 5, 4); }
+  else if (/dardo/i.test(m)) { r(g, '#17141b', x - 1, y - 1, 3, 3); r(g, '#8a8494', x - 5, y, 6, 1); r(g, '#c23a3a', x - 6, y - 1, 2, 3); }
+  else { r(g, '#17141b', x - 6, y - 3, 12, 7); r(g, '#8a8494', x - 5, y - 2, 10, 1); r(g, '#8a8494', x - 5, y + 2, 10, 1); for (let a = -4; a < 5; a += 2) { r(g, '#b8b2c4', x + a, y - 1, 1, 1); r(g, '#b8b2c4', x + a, y + 1, 1, 1); } }
+}
+let scossa = 0;
+const tinte = new WeakMap();
+function tintaRossa(c) {
+  if (tinte.has(c)) return tinte.get(c);
+  const f = document.createElement('canvas'); f.width = c.width; f.height = c.height; const g2 = f.getContext('2d'); g2.drawImage(c, 0, 0); g2.globalCompositeOperation = 'source-in'; g2.fillStyle = '#ff3a2a'; g2.fillRect(0, 0, f.width, f.height); tinte.set(c, f); return f;
+}
+const nomeEroe = h => { const t = h.def.id; return t[0].toUpperCase() + t.slice(1); };
+function scattaTrappola(tr, h) {
+  tr.stato = 1; tr.t = 0; tr.vittima = h;
+  const px = tr.x * T, py = tr.y * T - 2, m = tr.modello;
+  if (/gas/i.test(m)) for (let i = 0; i < 18; i++) effetti.push({ x: px + (Math.random() - .5) * 12, y: py, vx: (Math.random() - .5) * 18, vy: -6 - Math.random() * 14, vita: 0.9 + Math.random() * 0.6, col: i % 2 ? '#6aaa3a' : '#a6dc5a' });
+  else if (/masso/i.test(m)) { scintille(px, py, '#8a8494', 14, 50); scossa = 0.3; }
+  else if (/botola/i.test(m)) scintille(px, py, '#3a3040', 10, 30);
+  else scintille(px, py, '#d8d4e0', 10, 55);
+  avviso(`<b>Trappola!</b> ${tr.modello}${tr.liv ? ` (liv. ${tr.liv})` : ''} — ${nomeEroe(h)} è colpito`);
+}
+function azioni(dt) {
+  if (scossa > 0) scossa -= dt;
+  for (const h of eroi) if (h.ferito > 0) h.ferito -= dt;
+  for (const tr of D.trappole) {
+    if (tr.stato === 0) {
+      const h = eroi.find(q => Math.hypot(q.x - tr.x, q.y - tr.y) < 0.45); if (h) scattaTrappola(tr, h);
+    } else if (tr.stato === 1) {
+      tr.t += dt;
+      if (tr.t >= 0.2 && !tr.colpito) {
+        tr.colpito = true; tr.vittima.ferito = 0.6; effetti.push({ x: tr.vittima.x * T + 4, y: tr.vittima.y * T - 12, vx: 0, vy: -18, vita: 0.8, testo: '-1', col: '#ff6a5a' });
+      }
+      if (tr.t > 0.8) tr.stato = 2;
+    }
+  }
+  if (daAprire) {
+    if (eroi.some(h => h.moving || h.delay > 0)) return;
+    const b = daAprire; daAprire = null;
+    if (eroi.some(h => Math.hypot(h.x - b.x, h.y - b.y) < 2.3) && !b.aperto) {
+      b.aperto = 1; scintille(b.x * T, b.y * T - 6, '#f4d850', 14, 35); scintille(b.x * T, b.y * T - 6, '#fff0a0', 6, 25);
+      avviso(`<b>Tesoro:</b> ${testoBottino(b)}`);
+    }
+  }
+}
+let daAprire = null;
+function bauleSotto(wx, wy) {
+  for (const b of D.bauli) { const cx = b.x * T, base = b.y * T + 6; if (D.visibile[b.k] && wx >= cx - 9 && wx <= cx + 9 && wy >= base - 15 && wy <= base + 2) return b; }
+  return null;
 }
 
 // ---------- gruppo e movimento ----------
@@ -403,12 +517,13 @@ const infoEl = document.getElementById('info');
 function disegna(t, dt) {
   const g = ctx;
   for (const h of eroi) avanza(h, dt);
-  aggiornaLuce(); combatti(dt);
+  aggiornaLuce(); combatti(dt); azioni(dt);
   const capo = eroi[0];
   const bx = D.W * T, by = D.H * T;
   const tx = capo.x * T - vw / 2, ty = capo.y * T - vh / 2;
   cam.x += (tx - cam.x) * Math.min(1, dt * 5); cam.y += (ty - cam.y) * Math.min(1, dt * 5);
-  const cx = Math.round(bx <= vw ? (bx - vw) / 2 : Math.max(0, Math.min(bx - vw, cam.x))), cy = Math.round(by <= vh ? (by - vh) / 2 : Math.max(0, Math.min(by - vh, cam.y)));
+  const sc = scossa > 0 ? Math.round((Math.random() - .5) * 3) : 0, sd = scossa > 0 ? Math.round((Math.random() - .5) * 3) : 0;
+  const cx = Math.round(bx <= vw ? (bx - vw) / 2 : Math.max(0, Math.min(bx - vw, cam.x))) + sc, cy = Math.round(by <= vh ? (by - vh) / 2 : Math.max(0, Math.min(by - vh, cam.y))) + sd;
   g.fillStyle = '#0b0a0e'; g.fillRect(0, 0, vw, vh);
   g.drawImage(D.base, cx, cy, vw, vh, 0, 0, vw, vh);
   // porte
@@ -425,6 +540,8 @@ function disegna(t, dt) {
     const f = Math.floor(t * 8 + o.x * 3) % 3, px = o.x * T + 8 - cx, py = o.y * T - 8 - cy;
     r(g, '#ff7a1f', px - 1, py + 1 - (f === 1 ? 1 : 0), 2, 3 + (f === 1 ? 1 : 0)); r(g, '#ffd36a', px, py + 2 - (f === 1 ? 1 : 0), 1, 2); if (f === 2) r(g, '#ffb03a', px - 1, py, 1, 1);
   }
+  for (const tr of D.trappole) if (tr.stato > 0 && D.visibile[tr.k]) disegnaTrappola(g, tr, cx, cy);
+  for (const b of D.bauli) if (D.visibile[b.k]) disegnaBaule(g, b.x * T - cx, b.y * T + 6 - cy, b.aperto);
   // eroi e mostri, dal fondo in su (i mostri si vedono solo dove arriva la luce degli eroi)
   aggiornaMostri();
   const figure = [...eroi.map(h => ({ h })), ...D.mostri.filter(m => luceEroi[m.k] <= 7.5).map(m => ({ m }))];
@@ -481,6 +598,13 @@ document.getElementById('nebbia').onchange = e => { nebbiaOn = e.target.checked;
 cv.addEventListener('pointerdown', ev => {
   if (!D) return;
   const rc = cv.getBoundingClientRect(), x = (ev.clientX - rc.left) / scala + (cam._cx || 0), y = (ev.clientY - rc.top) / scala + (cam._cy || 0);
+  const b = bauleSotto(x, y);
+  if (b && !mostroSotto(x, y)) {
+    if (b.aperto) { avviso('Baule già svuotato.', 2); return; }
+    if (D.mostri.some(q => q.stanza === b.stanza)) { avviso('Prima devi sconfiggere i mostri di questa stanza.', 3); return; }
+    bers = null; daAprire = b; vaiA(b.k); return;
+  }
+  daAprire = null;
   const m = mostroSotto(x, y);
   if (m) { bers = m; attacco.t = 0; attacco.i = 0; vaiA(m.k); } else { bers = null; vaiA(D.idx(Math.floor(x / T), Math.floor(y / T))); }
 });
