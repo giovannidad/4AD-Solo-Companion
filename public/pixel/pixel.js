@@ -190,18 +190,19 @@ function disegnaPorta(g, p, camX, camY) {
 const CLASSI = [{ id: 'guerriero' }, { id: 'chierico' }, { id: 'mago' }, { id: 'furfante' }].map(c => ({ ...c }));
 const r = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 const tele = new Map();
-function telaSprite(id, specchiata) {
-  const k = id + (specchiata ? '|o' : ''); if (tele.has(k)) return tele.get(k);
-  const sp = sprite(id), c = sp.canvas(1);
+function telaSprite(id, dir, passo) {
+  const vista = dir === 's' ? 'fronte' : dir === 'n' ? 'dietro' : 'lato', specchiata = dir === 'o';
+  const k = `${id}|${vista}|${passo}|${specchiata}`; if (tele.has(k)) return tele.get(k);
+  const c = sprite(id, vista, passo).canvas(1);
   let out = c;
   if (specchiata) { out = document.createElement('canvas'); out.width = out.height = c.width; const g2 = out.getContext('2d'); g2.translate(c.width, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); }
   tele.set(k, out); return out;
 }
 function disegnaEroe(g, h, x, y, t) {   // (x, y): piedi al centro
-  const mov = h.moving, fase = mov ? Math.floor(h.walk * 2.2) % 4 : 0, su = mov && (fase === 1 || fase === 3) ? 1 : 0;
+  // passo: 4 fasi (fermo, falcata 1, fermo, falcata 2); il corpo scende di un pixel a gambe aperte
+  const mov = h.moving, fase = mov ? Math.floor(h.walk * 2.2) % 4 : 0, passo = fase === 1 ? 1 : fase === 3 ? 2 : 0, su = mov && passo === 0 ? 1 : 0;
   r(g, 'rgba(0,0,0,.38)', x - 6, y - 2, 12, 2); r(g, 'rgba(0,0,0,.25)', x - 5, y - 3, 10, 1);
-  const respiro = !mov && Math.floor(t * 1.6 + h.x * 3) % 2 ? 0 : 0;
-  g.drawImage(telaSprite(h.def.id, h.dir === 'o'), Math.round(x - 12 + (mov ? (fase === 1 ? -1 : fase === 3 ? 1 : 0) * 0 : 0)), Math.round(y - 23 - su + respiro));
+  g.drawImage(telaSprite(h.def.id, h.dir, passo), Math.round(x - 12), Math.round(y - 23 - su));
 }
 
 // ---------- gruppo e movimento ----------
