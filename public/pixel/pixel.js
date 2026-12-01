@@ -100,7 +100,7 @@ function piazzaMostri(D) {
       for (let q = 0; q < n; q++) {
         const k = cand.find(c => !occupate.has(c) && ![...occupate].some(o => Math.hypot((o % D.W) - (c % D.W), ((o / D.W) | 0) - ((c / D.W) | 0)) < 1.9)) ?? cand.find(c => !occupate.has(c));
         if (k === undefined) break; occupate.add(k);
-        gruppo.push({ id: sp, nome, stanza: i, k, x: (k % D.W) + 0.5, y: ((k / D.W) | 0) + 0.5, capo: !!(voce.maggiore || voce.nome), fase: hash(k, i, 9) * 6, guarda: 's', sveglio: 0 });
+        gruppo.push({ id: sp, nome, stanza: i, k, x: (k % D.W) + 0.5, y: ((k / D.W) | 0) + 0.5, capo: !!(voce.maggiore || voce.nome), pv: voce.pv || 1, pvMax: voce.pv || 1, fase: hash(k, i, 9) * 6, guarda: 's', sveglio: 0 });
       }
       out.push(...gruppo);
     });
@@ -236,16 +236,18 @@ function disegnaEroe(g, h, x, y, t) {   // (x, y): piedi al centro
   // passo: 4 fasi (fermo, falcata 1, fermo, falcata 2); il corpo scende di un pixel a gambe aperte
   const mov = h.moving, fase = mov ? Math.floor(h.walk * 2.2) % 4 : 0, passo = fase === 1 ? 1 : fase === 3 ? 2 : 0, su = mov && passo === 0 ? 1 : 0;
   r(g, 'rgba(0,0,0,.38)', x - 6, y - 2, 12, 2); r(g, 'rgba(0,0,0,.25)', x - 5, y - 3, 10, 1);
-  g.drawImage(telaSprite(h.def.id, h.dir, passo), Math.round(x - 12), Math.round(y - 23 - su));
+  const lancio = h.atk ? Math.sin(Math.min(1, h.atk.t / DUR_COLPO) * Math.PI) * 5 : 0;
+  g.drawImage(telaSprite(h.def.id, h.dir, passo), Math.round(x - 12 + (h.atk ? h.atk.dx * lancio : 0)), Math.round(y - 23 - su + (h.atk ? h.atk.dy * lancio * 0.6 : 0)));
 }
 
 
 // ---------- mostri ----------
 const teleM = new Map();
-function telaMostro(id, specchiata) {
-  const k = id + (specchiata ? '|o' : ''); if (teleM.has(k)) return teleM.get(k);
+function telaMostro(id, specchiata, lampo) {
+  const k = id + (specchiata ? '|o' : '') + (lampo ? '|f' : ''); if (teleM.has(k)) return teleM.get(k);
   const c = sprite(id).canvas(1); let out = c;
   if (specchiata) { out = document.createElement('canvas'); out.width = out.height = c.width; const g2 = out.getContext('2d'); g2.translate(c.width, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); }
+  if (lampo) { const f = document.createElement('canvas'); f.width = f.height = out.width; const g3 = f.getContext('2d'); g3.drawImage(out, 0, 0); g3.globalCompositeOperation = 'source-in'; g3.fillStyle = '#fff'; g3.fillRect(0, 0, f.width, f.height); out = f; }
   teleM.set(k, out); return out;
 }
 function disegnaMostro(g, m, x, y, t) {
@@ -253,8 +255,14 @@ function disegnaMostro(g, m, x, y, t) {
   // di profilo le creature guardano a sinistra (millepiedi a destra): si specchiano verso l'eroe più vicino
   const specchia = DISEGNO_FISSO(m.id) && ((m.guarda === 'e') !== GUARDA_DESTRA.has(m.id));
   r(g, 'rgba(0,0,0,.38)', x - 6, y - 2, 12, 2); r(g, 'rgba(0,0,0,.25)', x - 5, y - 3, 10, 1);
-  g.drawImage(telaMostro(m.id, specchia), Math.round(x - 12), Math.round(y - 23 + (svegli ? -bob : bob * 0)));
-  if (svegli) {  // punto esclamativo
+  const morente = m.morte != null, a = morente ? Math.max(0, m.morte / 0.45) : 1, tremo = m.lampo > 0 ? (Math.floor(t * 40) % 2 ? 1 : -1) : 0;
+  g.globalAlpha = a;
+  g.drawImage(telaMostro(m.id, specchia, m.lampo > 0 || (morente && Math.floor(t * 20) % 2)), Math.round(x - 12 + tremo), Math.round(y - 23 + (svegli ? -bob : 0) + (morente ? (1 - a) * 6 : 0)));
+  g.globalAlpha = 1;
+  if (!morente && m.pvMax > 1) {   // barra dei punti vita
+    const w = 12, ey = Math.round(y - 25); r(g, '#17141b', x - w / 2 - 1, ey - 1, w + 2, 4); r(g, '#5a1a1a', x - w / 2, ey, w, 2); r(g, '#d8483a', x - w / 2, ey, Math.max(1, Math.round(w * m.pv / m.pvMax)), 2);
+  }
+  if (svegli && !morente) {  // punto esclamativo
     const ey = Math.round(y - 29 - (Math.floor(t * 5) % 2));
     r(g, '#17141b', x - 2, ey - 1, 4, 9); r(g, '#f2c230', x - 1, ey, 2, 5); r(g, '#f2c230', x - 1, ey + 6, 2, 1);
   }
@@ -272,7 +280,56 @@ function testoStanza() {
   const s = D.tutte[i].s, nel = D.mostri.filter(m => m.stanza === i);
   const conta = new Map(); for (const m of nel) conta.set(m.nome, (conta.get(m.nome) || 0) + 1);
   const elenco = [...conta].map(([n, q]) => q > 1 ? `${n} ×${q}` : n).join(', ');
-  return `<b>${s.nome || ''}</b>${elenco ? ` — ⚔ ${elenco}` : ''}`;
+  const aveva = (s.contenuto || []).some(c => c.tipo === 'mostri');
+  return `<b>${s.nome || ''}</b>${elenco ? ` — ⚔ ${elenco}` : aveva ? ' — ✓ ripulita' : ''}`;
+}
+
+// ---------- combattimento al clic ----------
+let bers = null; const attacco = { t: 0, i: 0 }, effetti = [];
+const DUR_COLPO = 0.28, DUR_MORTE = 0.45;
+function scintille(x, y, col, n, forza = 40, grav = true) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = forza * (0.4 + Math.random() * 0.8); effetti.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, vita: 0.3 + Math.random() * 0.25, col, g: grav }); }
+}
+function colpisci(h, m) {
+  const dx = m.x - h.x, dy = m.y - h.y, d = Math.hypot(dx, dy) || 1;
+  h.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'o') : (dy > 0 ? 's' : 'n');
+  h.atk = { t: 0, dx: dx / d, dy: dy / d };
+  const px = m.x * T, py = m.y * T - 6;
+  if (Math.random() < 0.2) { effetti.push({ x: px, y: py - 8, vx: 0, vy: -14, vita: 0.7, testo: 'manca', col: '#c8c8d8' }); return; }
+  m.pv--; m.lampo = 0.16; m.guarda = dx > 0 ? 'o' : 'e';
+  scintille(px, py, '#f2c230', 6); scintille(px, py, '#d8483a', 4);
+  effetti.push({ x: px + 4, y: py - 10, vx: 0, vy: -18, vita: 0.7, testo: '-1', col: '#ff6a5a' });
+  if (m.pv <= 0) { m.morte = DUR_MORTE; scintille(px, py + 2, '#8a8494', 12, 30, false); bers = null; }
+}
+function combatti(dt) {
+  for (const e of effetti) { e.vita -= dt; e.x += (e.vx || 0) * dt; e.y += (e.vy || 0) * dt; if (e.g) e.vy += 120 * dt; }
+  for (let i = effetti.length - 1; i >= 0; i--) if (effetti[i].vita <= 0) effetti.splice(i, 1);
+  for (const h of eroi) if (h.atk) { h.atk.t += dt; if (h.atk.t > DUR_COLPO) h.atk = null; }
+  for (const m of D.mostri) { if (m.lampo > 0) m.lampo -= dt; if (m.morte != null) m.morte -= dt; }
+  if (D.mostri.some(m => m.morte != null && m.morte <= 0)) D.mostri = D.mostri.filter(m => !(m.morte != null && m.morte <= 0));
+  if (!bers) return;
+  if (!D.mostri.includes(bers) || bers.morte != null) { bers = null; return; }
+  if (eroi.some(h => h.moving || h.delay > 0)) return;
+  const vicini = eroi.filter(h => Math.hypot(h.x - bers.x, h.y - bers.y) < 2.3);
+  if (!vicini.length) { bers = null; return; }
+  attacco.t -= dt; if (attacco.t > 0) return;
+  attacco.t = 0.4; colpisci(vicini[attacco.i++ % vicini.length], bers);
+}
+function disegnaEffetti(g, cx, cy) {
+  for (const e of effetti) {
+    const x = Math.round(e.x - cx), y = Math.round(e.y - cy);
+    if (e.testo) { g.font = 'bold 8px monospace'; g.textAlign = 'center'; g.fillStyle = '#17141b'; g.fillText(e.testo, x + 1, y + 1); g.fillStyle = e.col; g.globalAlpha = Math.min(1, e.vita * 3); g.fillText(e.testo, x, y); g.globalAlpha = 1; }
+    else { g.fillStyle = e.col; g.globalAlpha = Math.min(1, e.vita * 4); g.fillRect(x, y, 2, 2); g.globalAlpha = 1; }
+  }
+}
+function mostroSotto(wx, wy) {   // mostro disegnato sotto il punto (pixel del mondo)
+  let best = null, bd = 1e9;
+  for (const m of D.mostri) {
+    if (m.morte != null || luceEroi[m.k] > 7.5) continue;
+    const cx = m.x * T, base = m.y * T + 6;
+    if (wx >= cx - 9 && wx <= cx + 9 && wy >= base - 22 && wy <= base + 2) { const d = Math.abs(wx - cx) + Math.abs(wy - (base - 8)); if (d < bd) { bd = d; best = m; } }
+  }
+  return best;
 }
 
 // ---------- gruppo e movimento ----------
@@ -346,7 +403,7 @@ const infoEl = document.getElementById('info');
 function disegna(t, dt) {
   const g = ctx;
   for (const h of eroi) avanza(h, dt);
-  aggiornaLuce();
+  aggiornaLuce(); combatti(dt);
   const capo = eroi[0];
   const bx = D.W * T, by = D.H * T;
   const tx = capo.x * T - vw / 2, ty = capo.y * T - vh / 2;
@@ -372,6 +429,7 @@ function disegna(t, dt) {
   aggiornaMostri();
   const figure = [...eroi.map(h => ({ h })), ...D.mostri.filter(m => luceEroi[m.k] <= 7.5).map(m => ({ m }))];
   figure.sort((a, b) => (a.h || a.m).y - (b.h || b.m).y).forEach(({ h, m }) => h ? disegnaEroe(g, h, Math.round(h.x * T - cx), Math.round(h.y * T + 6 - cy), t) : disegnaMostro(g, m, Math.round(m.x * T - cx), Math.round(m.y * T + 6 - cy), t));
+  disegnaEffetti(g, cx, cy);
   const tt = testoStanza(); if (tt !== ultimoTesto) { ultimoTesto = tt; infoEl.innerHTML = tt; infoEl.style.display = tt ? '' : 'none'; }
   // luce: blocchi da 4 pixel con sfumatura a gradini
   if (nebbiaOn) {
@@ -423,7 +481,8 @@ document.getElementById('nebbia').onchange = e => { nebbiaOn = e.target.checked;
 cv.addEventListener('pointerdown', ev => {
   if (!D) return;
   const rc = cv.getBoundingClientRect(), x = (ev.clientX - rc.left) / scala + (cam._cx || 0), y = (ev.clientY - rc.top) / scala + (cam._cy || 0);
-  vaiA(D.idx(Math.floor(x / T), Math.floor(y / T)));
+  const m = mostroSotto(x, y);
+  if (m) { bers = m; attacco.t = 0; attacco.i = 0; vaiA(m.k); } else { bers = null; vaiA(D.idx(Math.floor(x / T), Math.floor(y / T))); }
 });
 addEventListener('resize', misura);
 misura();
