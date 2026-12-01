@@ -219,6 +219,32 @@ const MOSTRI_U = {
   'gremlin': () => umano({ r: 5, pelle: '#8a8fb8', orecchie: 'goblin', occhi: '#ff5a5a', occhiGrandi: true, zanne: true, abito: 'nudo', pantaloni: '#6a6f98', stivali: '#6a6f98', mani: '#8a8fb8', arma: 'pugnale', capelli: '#4a4f78' })
 };
 
+// ---------- mostri dei supplementi (varianti e nuove forme) ----------
+Object.assign(MOSTRI_U, {
+  'golem': () => umano({ w: 2, pelle: '#8c8c96', mani: '#8c8c96', abito: 'nudo', occhi: '#ffb03a', occhiGrandi: true, bocca: false, bracciaLunghe: true, pantaloni: '#74747e', stivali: '#5e5e68', cintura: '#5e5e68' }),
+  'golem-corallo': () => umano({ w: 2, pelle: '#e8826e', mani: '#e8826e', abito: 'nudo', occhi: '#40e8d8', occhiGrandi: true, bocca: false, bracciaLunghe: true, pantaloni: '#c8604e', stivali: '#a84a3a', cintura: '#f0a090', capelli: '#f0a090', ricci: true }),
+  'ghoul': () => umano({ pelle: '#8a9a86', mani: '#8a9a86', abito: 'nudo', costole: '#5a6a56', occhi: '#ffe05a', occhiGrandi: true, zanne: true, bracciaLunghe: true, pantaloni: '#4a4a42', stivali: '#3a3a32', capelli: '#2a2a22' }),
+  're-ghoul': () => umano({ w: 1, pelle: '#7a8a76', mani: '#7a8a76', abito: 'veste', veste: '#3a1a4a', maniche: '#3a1a4a', mantello: '#5a1030', elmo: 'cornato', metallo: '#d8b038', corna: '#d8b038', occhi: '#ff5a3a', occhiGrandi: true, zanne: true, bracciaLunghe: true, arma: 'spada', cintura: '#d8b038' }),
+  'accolito': () => umano({ abito: 'veste', veste: '#7a1f2a', maniche: '#7a1f2a', pelle: '#d8b090', elmo: 'cappuccio', cappuccioColore: '#5a1420', occhi: '#f4f4f4', cintura: '#d8a828', arma: 'pugnale', stivali: '#2a1a1a' }),
+  'fanatico': () => umano({ w: 1, abito: 'tunica', veste: '#6a4a3a', maniche: '#6a4a3a', pelle: '#d8a47c', elmo: 'fascia', fascia: '#a83a3a', occhi: '#ff5a3a', occhiGrandi: true, zanne: true, arma: 'ascia', pantaloni: '#4a3a30', stivali: '#2a2018' }),
+  'schiavista': () => umano({ w: 1, abito: 'armatura', veste: '#5a3a2a', metallo: '#6a5a4a', maniche: '#5a3a2a', pelle: '#c89870', capelli: '#2a1a10', elmo: 'cuoio', cuoio: '#3a2a1a', arma: 'clava', cintura: '#2a1a10', pantaloni: '#3a3028', stivali: '#1e1810' }),
+  'nano-oscuro': () => umano({ r: 2, w: 1, abito: 'armatura', veste: '#3a3a52', metallo: '#6a6a84', maniche: '#3a3a52', pelle: '#8a8aa6', barba: '#2a2a3a', barbaLunga: true, elmo: 'nano', corna: '#9a9ab0', occhi: '#ffe05a', cintura: '#22222e', pantaloni: '#2e2e3e', stivali: '#1a1a26', arma: 'ascia', mani: '#8a8aa6' }),
+  'nano-posseduto': () => umano({ r: 2, w: 1, abito: 'armatura', veste: '#7a4a2a', metallo: '#8e96a8', maniche: '#7a4a2a', pelle: '#9aa88a', barba: '#6a4a2a', barbaLunga: true, elmo: 'nano', occhi: '#ff3a3a', occhiGrandi: true, cintura: '#4a3320', pantaloni: '#4a3a30', stivali: '#2a2018', arma: 'ascia', mani: '#9aa88a' }),
+  'sirena': () => umano({ abito: 'veste', veste: '#2a8a8a', maniche: '#2a8a8a', pelle: '#8ad0d0', capelli: '#2a9a8a', lunghi: true, orecchie: 'elfo', cintura: '#e8f4f4', arma: 'lancia', stivali: '#1a6a6a' }),
+  'uomo-pesce': () => umano({ pelle: '#5a9aa8', mani: '#5a9aa8', abito: 'nudo', occhi: '#f4e040', occhiGrandi: true, zanne: true, orecchie: 'orco', arma: 'lancia', pantaloni: '#3a6a78', stivali: '#3a6a78', cintura: '#2a4a58', capelli: '#2a6a7a', cresta: true, ricci: false }),
+  'zombi-annegato': () => umano({ pelle: '#6a8a96', mani: '#6a8a96', abito: 'tunica', veste: '#3a4a52', maniche: '#3a4a52', pantaloni: '#2a343a', stivali: '#1e2428', capelli: '#2a4a3a', occhi: '#e8f0a0', occhiGrandi: true, bracciaLunghe: true }),
+  'cecaelia': () => umano({ abito: 'veste', veste: '#5a3a8a', maniche: '#5a3a8a', pelle: '#9a7ac0', elmo: 'serpenti', serpenti: '#b06ad8', occhi: '#ffe05a', occhiGrandi: true, cintura: '#e8c850', stivali: '#3a2a5a' }),
+  'vampiro': () => umano({ abito: 'veste', veste: '#1e1224', maniche: '#1e1224', pelle: '#ece4ec', capelli: '#14081a', mantello: '#7a1028', occhi: '#ff3a3a', zanne: true, cintura: '#7a1028', stivali: '#14081a', simbolo: '#c82030' }),
+  'uomo-capra': () => umano({ w: 1, pelle: '#8a6a44', abito: 'nudo', elmo: 'corna', corna: '#efe6c8', capelli: '#4a3a22', occhi: '#f4e040', barba: '#4a3a22', arma: 'lancia', pantaloni: '#5a4a32', stivali: '#2a2018', mani: '#8a6a44', orecchie: 'orco' }),
+  'uomo-formica': () => umano({ pelle: '#5a2a1a', mani: '#5a2a1a', abito: 'armatura', veste: '#4a2214', metallo: '#6a3a24', maniche: '#4a2214', orecchie: 'goblin', occhi: '#ffe05a', occhiGrandi: true, arma: 'lancia', pantaloni: '#3a1a10', stivali: '#2a1208', bocca: false }),
+  'coboldo': () => umano({ r: 4, pelle: '#b8603a', orecchie: 'goblin', occhi: '#f4e040', zanne: true, abito: 'tunica', veste: '#5a3a2a', maniche: '#5a3a2a', pantaloni: '#3a2a22', stivali: '#2a2018', arma: 'pugnale', capelli: '#3a2a22' }),
+  'brounie': () => umano({ r: 4, pelle: '#c8a070', abito: 'tunica', veste: '#6a4a2a', maniche: '#6a4a2a', barba: '#8a5a2a', barbaLunga: true, elmo: 'cuoio', cuoio: '#5a3a1a', pantaloni: '#4a3a2a', stivali: '#2a2018', arma: 'clava', occhi: '#2a1c20' }),
+  'goblin-irsuto': () => umano({ r: 4, pelle: '#6a7a3a', orecchie: 'goblin', occhi: '#f4e040', capelli: '#5a3a22', ricci: true, zanne: true, abito: 'tunica', veste: '#5a4a32', maniche: '#5a4a32', pantaloni: '#3a3226', stivali: '#2a2018', arma: 'pugnale' }),
+  'scheletro-corazzato': () => umano({ pelle: '#e6dfc8', mani: '#e6dfc8', abito: 'armatura', veste: '#8a8470', metallo: '#7a8094', maniche: '#e6dfc8', occhi: '#40e8c8', occhiGrandi: true, bocca: false, arma: 'spada', pantaloni: '#d8d0b8', stivali: '#cfc7ae', elmo: 'semplice', scudo: '#5a5a6a', scudoSimbolo: '#c8c8d0' }),
+  'minotauro-zombi': () => umano({ w: 1, pelle: '#7a9078', abito: 'nudo', costole: '#4a5a48', elmo: 'corna', corna: '#cfc7a8', occhi: '#ffe05a', occhiGrandi: true, zanne: true, arma: 'asciaMinotauro', pantaloni: '#4a4a40', stivali: '#2a2a22', mani: '#7a9078', orecchie: 'orco', bracciaLunghe: true }),
+  'vampiro-minore': () => umano({ abito: 'tunica', veste: '#2a1a30', maniche: '#2a1a30', pelle: '#e0d8e0', capelli: '#1a1020', mantello: '#4a1428', occhi: '#ff3a3a', zanne: true, cintura: '#7a1028', stivali: '#14081a' })
+});
+
 // ---------- mostri non umanoidi (griglie) ----------
 const GR = {
   ratti: { pal: { g: '#8a7f8c', d: '#5a4f5e', p: '#e0a0a8', w: '#f4f0f0', e: '#ff4a4a', E: '#ff4a4a', _fine: 'E' }, ox: 2, oy: 8, r: [
@@ -293,6 +319,39 @@ const GR = {
     ' l l     gggggggg    l  ',
     '  l       dggggd        ']},
 };
+
+GR.serpente = { pal: { g: '#4f9a4a', d: '#2e6a2e', p: '#d8e0a0', E: '#ffe040', r: '#d03a3a', _fine: 'E' }, ox: 2, oy: 9, r: [
+  '                    ',
+  '  gg                ',
+  ' gEggg     gggggg   ',
+  ' rggggg  ggggggggg  ',
+  '   ggggggggg   ggg  ',
+  '    dppgggg    ggg  ',
+  '       dddd  gggg   ',
+  '         dggggd     ']};
+GR.pesce = { pal: { g: '#5a8ab8', d: '#3a5a88', p: '#c8dff0', w: '#f4f0f0', E: '#ffe040', _fine: 'E' }, ox: 2, oy: 8, r: [
+  '       dd           ',
+  '     ggggggg    g   ',
+  '  gggggEggggg  ggg  ',
+  ' gggwwggggggggggggg ',
+  '  ggggpppggggggggg  ',
+  '    ggggggggg  ggg  ',
+  '       dd        g  ']};
+GR.melma = { pal: { g: '#9aa2ae', d: '#6a7280', w: '#e8eef4', E: '#20142a', _fine: 'E' }, ox: 2, oy: 8, r: [
+  '       gggggg       ',
+  '     ggwwgggggg     ',
+  '    gggwggggggggg   ',
+  '   gggEgggggEgggg   ',
+  '   ggggggggggggggg  ',
+  '  gggggggggggggggg  ',
+  ' ggggggggggggggggggg',
+  '  dddddddddddddddd  ']};
+const pesceCon = g => ({ ...GR.pesce, pal: { ...GR.pesce.pal, g, d: mix(g, '#10081a', .3) } });
+GR.anguille = { ...GR.serpente, pal: { ...GR.serpente.pal, g: '#7aa03a', d: '#4a6a22', p: '#e8e0a0' } };
+GR['pesci-carnivori'] = pesceCon('#c85a4a'); GR.barracuda = pesceCon('#9aa8b8');
+GR.vespe = { ...GR.pipistrelli, pal: { ...GR.pipistrelli.pal, g: '#e8c030', d: '#3a2a10', p: '#2a2010' } };
+GR.uccelli = { ...GR.pipistrelli, pal: { ...GR.pipistrelli.pal, g: '#8a6a4a', d: '#5a3e28', p: '#d8c8a0', E: '#ffe040' } };
+GR['teschi-volanti'] = { ...GR.pipistrelli, pal: { ...GR.pipistrelli.pal, g: '#e6dfc8', d: '#8a8470', p: '#b8b0a0', E: '#40e8c8' } };
 const PROC = {
   millepiedi: () => {
     const t = new Tela(), n = 11, P = i => [17.5 - i * 1.5, 12 + Math.round(Math.sin(i * 0.75) * 3.5)];
@@ -370,6 +429,7 @@ export const ELENCO_MOSTRI = [
   ['minotauro', 'Minotauro'], ['ferrofago', 'Ferrofago'], ['chimera', 'Chimera'], ['catoblepa', 'Catoblepa'], ['ragno', 'Ragno gigante'], ['gremlin', 'Gremlin'],
   ['mummia', 'Mummia'], ['orco-bruto', 'Orco bruto'], ['ogre', 'Ogre'], ['medusa', 'Medusa'], ['signore-caos', 'Signore del caos'], ['piccolo-drago', 'Piccolo drago']
 ];
+export const ELENCO_MOSTRI_EXTRA = ['golem', 'golem-corallo', 'ghoul', 're-ghoul', 'accolito', 'fanatico', 'schiavista', 'nano-oscuro', 'nano-posseduto', 'sirena', 'uomo-pesce', 'zombi-annegato', 'cecaelia', 'vampiro', 'vampiro-minore', 'uomo-capra', 'uomo-formica', 'coboldo', 'brounie', 'goblin-irsuto', 'scheletro-corazzato', 'minotauro-zombi', 'serpente', 'anguille', 'pesce', 'pesci-carnivori', 'barracuda', 'melma', 'vespe', 'uccelli', 'teschi-volanti'].map(i => [i, i.replace(/-/g, ' ')]);
 const cache = new Map();
 /** Sprite pronto (con luci, ombre e contorno). `vista`: 'fronte' | 'dietro' | 'lato' (guarda a destra); `passo`: 0 fermo, 1 e 2 le due falcate.
  *  Le creature non umanoidi hanno una sola immagine. */
@@ -382,4 +442,25 @@ export function sprite(id, vista = 'fronte', passo = 0) {
   else if (PROC[id]) t = PROC[id](); else if (GR[id]) t = dagriglia(id); else return null;
   t.rifinisci(); cache.set(k, t); return t;
 }
+
 export const haSprite = id => !!(EROI[id] || MOSTRI_U[id] || PROC[id] || GR[id]);
+
+/** Sprite da usare per un mostro di un modulo (id del modulo, voce della stanza). */
+const ALIAS = {
+  ratti: 'ratti', goblin: 'goblin', fungoidi: 'fungoidi', 'goblin-sciamanti': 'goblin-sciamanti', ragno: 'ragno', pipistrelli: 'pipistrelli',
+  'q-pesci-carnivori': 'pesci-carnivori', 'q-sirene': 'sirena', 'q-barracuda': 'barracuda', 'q-golem-di-corallo': 'golem-corallo', 'q-zombi-annegati': 'zombi-annegato', 'q-cecaelia': 'cecaelia', 'q-anguille-elettriche': 'anguille', 'q-uomini-pesce': 'uomo-pesce',
+  'd-ragni': 'ragno', 'd-scheletri-corazzati': 'scheletro-corazzato', 'd-nani-posseduti': 'nano-posseduto', 'd-uccelli': 'uccelli', 'd-golem': 'golem', 'd-uomini-capra': 'uomo-capra', 'd-serpenti': 'serpente', 'd-schiavisti': 'schiavista', 'd-maestri-hobgoblin': 'hobgoblin',
+  'c-ratti': 'ratti', 'c-accoliti': 'accolito', 'c-bestie': 'catoblepa', 'c-chimera': 'chimera', 'c-fanatici': 'fanatico', 'c-serpenti': 'serpente', 'c-melma-grigia': 'melma', 'c-vespe': 'vespe', 'c-ratti-uomini': 'goblin-irsuto',
+  'a-coboldi-ghoul': 'coboldo', 'a-funghi-stridenti': 'fungoidi', 'a-ghoul': 'ghoul', 'a-goblin-irsuti': 'goblin-irsuto', 'a-pantera-distorcente': 'catoblepa', 'a-serpente-costrittore': 'serpente', 'a-nani-oscuri': 'nano-oscuro', 'a-uomini-formica': 'uomo-formica', 'a-vampiro-minore': 'vampiro-minore', 'a-brounie': 'brounie', 'a-minotauro-zombie': 'minotauro-zombi', 'a-teschi-volanti': 'teschi-volanti', 'a-re-ghoul': 're-ghoul'
+};
+export function idSpriteMostro(voce) {
+  if (voce.id) { if (ALIAS[voce.id]) return ALIAS[voce.id]; if (haSprite(voce.id)) return voce.id; }
+  const nome = (voce.nome || '').toLowerCase(), tag = voce.tag || [];
+  if (/drago/.test(nome)) return 'piccolo-drago'; if (/ragno/.test(nome)) return 'ragno'; if (/goblin/.test(nome)) return 'hobgoblin';
+  if (tag.includes('costrutto')) return 'golem'; if (tag.includes('non-morto')) return tag.includes('umanoide') ? 'mummia' : 'ghoul';
+  if (tag.includes('demone') || tag.includes('caos')) return 'signore-caos'; if (tag.includes('acquatico')) return 'medusa'; if (tag.includes('animale')) return 'catoblepa';
+  return 'orco-bruto';
+}
+/** Le creature disegnate di profilo guardano a sinistra, tranne queste. */
+export const GUARDA_DESTRA = new Set(['millepiedi']);
+export const DISEGNO_FISSO = id => !(EROI[id] || MOSTRI_U[id]);

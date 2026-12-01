@@ -1,6 +1,6 @@
 // Prototipo: dungeon in pixel art con gli eroi che camminano quadretto per quadretto (nessuna immagine: tutto disegnato da codice).
 import { celleDi } from '../js/modulo.js';
-import { sprite } from './sprites.js';
+import { sprite, idSpriteMostro, GUARDA_DESTRA, DISEGNO_FISSO } from './sprites.js';
 
 const T = 16;                                   // pixel per quadretto
 const LATI = { n: [0, -1], s: [0, 1], o: [-1, 0], e: [1, 0] };
@@ -70,10 +70,44 @@ async function carica(file) {
     while (coda.length) { const k = coda.shift(); const d = dist.get(k); if (d >= 5) continue; for (const n of adiacenze[k]) if (!dist.has(n)) { dist.set(n, d + 1); coda.push(n); } }
     for (const k of dist.keys()) { const e = Math.hypot((k % W) - t.x, ((k / W) | 0) - t.y); D2.luceTorce[k] = Math.max(D2.luceTorce[k], Math.max(0, 1 - Math.max(0, e - 1) / 3.6) * 0.85); }
   }
+  D2.mostri = piazzaMostri(D2);
   D2.scoperta = new Uint8Array(W * H); D2.visibile = new Uint8Array(W * H); D2.sporco = true;
   D2.base = disegnaBase(D2);
   return D2;
 }
+
+
+// ---------- mostri nelle stanze ----------
+const nomeBello = id => { const t = id.replace(/^[a-z]-/, '').replace(/-/g, ' '); return t[0].toUpperCase() + t.slice(1); };
+function quanti(voce, i, n) {
+  const m = /^(\d+)d(\d+)$/.exec(voce.quantita || '');
+  if (m) return Math.min(5, +m[1] + Math.floor(hash(i, n, 3) * (+m[1] * (+m[2] - 1) + 1)));
+  if (voce.nome || voce.maggiore) return 1;
+  return { infestanti: 3, seguaci: 2, aberranti: 1, boss: 1 }[voce.tabella] ?? 2;
+}
+function piazzaMostri(D) {
+  const out = [], occupate = new Set();
+  D.tutte.forEach(({ s }, i) => {
+    if (s.tipo === 'corridoio' || s.tipo === 'ingresso') return;
+    const voci = (s.contenuto || []).filter(c => c.tipo === 'mostri'); if (!voci.length) return;
+    // celle della stanza, scartando quelle accanto a una porta, e ordinate in modo ripetibile
+    const celle = []; for (let k = 0; k < D.stanza.length; k++) if (D.stanza[k] === i) celle.push(k);
+    const nearPorta = k => { const x = k % D.W, y = (k / D.W) | 0; return [...D.porte.values()].some(p => Math.abs((p.orizz ? p.x + 0.5 : p.x) - (x + 0.5)) < 1.6 && Math.abs((p.orizz ? p.y : p.y + 0.5) - (y + 0.5)) < 1.6); };
+    const buone = celle.filter(k => !nearPorta(k)); const cand = (buone.length >= 3 ? buone : celle).map((k, j) => [hash(k % D.W, (k / D.W) | 0, 500 + i), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+    voci.forEach((voce, vi) => {
+      const sp = idSpriteMostro(voce), n = quanti(voce, i, vi), nome = voce.nome || (voce.id ? nomeBello(voce.id) : 'Mostro');
+      const gruppo = [];
+      for (let q = 0; q < n; q++) {
+        const k = cand.find(c => !occupate.has(c) && ![...occupate].some(o => Math.hypot((o % D.W) - (c % D.W), ((o / D.W) | 0) - ((c / D.W) | 0)) < 1.9)) ?? cand.find(c => !occupate.has(c));
+        if (k === undefined) break; occupate.add(k);
+        gruppo.push({ id: sp, nome, stanza: i, k, x: (k % D.W) + 0.5, y: ((k / D.W) | 0) + 0.5, capo: !!(voce.maggiore || voce.nome), fase: hash(k, i, 9) * 6, guarda: 's', sveglio: 0 });
+      }
+      out.push(...gruppo);
+    });
+  });
+  return out;
+}
+const cellaMostri = () => new Set(D.mostri.map(m => m.k));
 
 function trovaTorce(D) {
   const out = [];
@@ -205,12 +239,48 @@ function disegnaEroe(g, h, x, y, t) {   // (x, y): piedi al centro
   g.drawImage(telaSprite(h.def.id, h.dir, passo), Math.round(x - 12), Math.round(y - 23 - su));
 }
 
+
+// ---------- mostri ----------
+const teleM = new Map();
+function telaMostro(id, specchiata) {
+  const k = id + (specchiata ? '|o' : ''); if (teleM.has(k)) return teleM.get(k);
+  const c = sprite(id).canvas(1); let out = c;
+  if (specchiata) { out = document.createElement('canvas'); out.width = out.height = c.width; const g2 = out.getContext('2d'); g2.translate(c.width, 0); g2.scale(-1, 1); g2.drawImage(c, 0, 0); }
+  teleM.set(k, out); return out;
+}
+function disegnaMostro(g, m, x, y, t) {
+  const bob = Math.floor(t * 1.8 + m.fase) % 2 ? 1 : 0, svegli = m.sveglio ? 1 : 0;
+  // di profilo le creature guardano a sinistra (millepiedi a destra): si specchiano verso l'eroe più vicino
+  const specchia = DISEGNO_FISSO(m.id) && ((m.guarda === 'e') !== GUARDA_DESTRA.has(m.id));
+  r(g, 'rgba(0,0,0,.38)', x - 6, y - 2, 12, 2); r(g, 'rgba(0,0,0,.25)', x - 5, y - 3, 10, 1);
+  g.drawImage(telaMostro(m.id, specchia), Math.round(x - 12), Math.round(y - 23 + (svegli ? -bob : bob * 0)));
+  if (svegli) {  // punto esclamativo
+    const ey = Math.round(y - 29 - (Math.floor(t * 5) % 2));
+    r(g, '#17141b', x - 2, ey - 1, 4, 9); r(g, '#f2c230', x - 1, ey, 2, 5); r(g, '#f2c230', x - 1, ey + 6, 2, 1);
+  }
+}
+function aggiornaMostri() {
+  const stanzeEroi = new Set(eroi.map(h => D.stanza[cellaDi(h)]));
+  for (const m of D.mostri) {
+    m.sveglio = stanzeEroi.has(m.stanza) ? 1 : 0;
+    let dm = 1e9, vx = 0; for (const h of eroi) { const d = Math.hypot(h.x - m.x, h.y - m.y); if (d < dm) { dm = d; vx = h.x - m.x; } }
+    if (dm < 7) m.guarda = vx >= 0 ? 'e' : 'o';
+  }
+}
+function testoStanza() {
+  const capo = eroi[0], i = D.stanza[cellaDi(capo)]; if (i < 0) return '';
+  const s = D.tutte[i].s, nel = D.mostri.filter(m => m.stanza === i);
+  const conta = new Map(); for (const m of nel) conta.set(m.nome, (conta.get(m.nome) || 0) + 1);
+  const elenco = [...conta].map(([n, q]) => q > 1 ? `${n} ×${q}` : n).join(', ');
+  return `<b>${s.nome || ''}</b>${elenco ? ` — ⚔ ${elenco}` : ''}`;
+}
+
 // ---------- gruppo e movimento ----------
 const eroi = [];
-function bfs(a, b) {
+function bfs(a, b, libero = true) {
   if (a === b) return [];
-  const prec = new Map([[a, -1]]), coda = [a];
-  for (let i = 0; i < coda.length; i++) { const k = coda[i]; if (k === b) break; for (const n of D.adiacenze[k]) if (!prec.has(n)) { prec.set(n, k); coda.push(n); } }
+  const bl = libero ? cellaMostri() : new Set(), prec = new Map([[a, -1]]), coda = [a];
+  for (let i = 0; i < coda.length; i++) { const k = coda[i]; if (k === b) break; for (const n of D.adiacenze[k]) if (!prec.has(n) && !bl.has(n)) { prec.set(n, k); coda.push(n); } }
   if (!prec.has(b)) return null;
   const out = []; for (let k = b; k !== a; k = prec.get(k)) out.push(k); return out.reverse();
 }
@@ -218,10 +288,11 @@ function cellaDi(h) { return D.idx(Math.floor(h.x), Math.floor(h.y)); }
 function vaiA(dest) {
   if (!D.piano(dest)) return;
   // il capo va nel quadretto toccato, gli altri nei quadretti liberi più vicini (anche oltre una porta se serve)
+  const bl = cellaMostri(); if (bl.has(dest)) { const c0 = cellaDi(eroi[0]), dd = k => Math.hypot((k % D.W) - (c0 % D.W), ((k / D.W) | 0) - ((c0 / D.W) | 0)); dest = [...D.adiacenze[dest]].filter(n => !bl.has(n)).sort((u, v) => dd(u) - dd(v))[0] ?? dest; }
   const ordine = [dest], vis = new Set([dest]);
-  for (let i = 0; i < ordine.length && ordine.length < eroi.length + 6; i++) for (const n of D.adiacenze[ordine[i]]) if (!vis.has(n)) { vis.add(n); ordine.push(n); }
+  for (let i = 0; i < ordine.length && ordine.length < eroi.length + 6; i++) for (const n of D.adiacenze[ordine[i]]) if (!vis.has(n) && !bl.has(n)) { vis.add(n); ordine.push(n); }
   eroi.forEach((h, i) => {
-    const p = bfs(cellaDi(h), ordine[i] ?? dest); if (!p) return;
+    const p = bfs(cellaDi(h), ordine[i] ?? dest) || bfs(cellaDi(h), ordine[i] ?? dest, false); if (!p) return;
     h.path = p.map(k => [k % D.W, (k / D.W) | 0]); h.delay = i * 0.24;
   });
 }
@@ -270,7 +341,8 @@ function aggiornaLuce() {
 }
 
 // ---------- ciclo di disegno ----------
-let cam = { x: 0, y: 0 }, tAvanti = 0, nebbiaOn = true;
+let cam = { x: 0, y: 0 }, tAvanti = 0, nebbiaOn = true, ultimoTesto = null;
+const infoEl = document.getElementById('info');
 function disegna(t, dt) {
   const g = ctx;
   for (const h of eroi) avanza(h, dt);
@@ -296,8 +368,11 @@ function disegna(t, dt) {
     const f = Math.floor(t * 8 + o.x * 3) % 3, px = o.x * T + 8 - cx, py = o.y * T - 8 - cy;
     r(g, '#ff7a1f', px - 1, py + 1 - (f === 1 ? 1 : 0), 2, 3 + (f === 1 ? 1 : 0)); r(g, '#ffd36a', px, py + 2 - (f === 1 ? 1 : 0), 1, 2); if (f === 2) r(g, '#ffb03a', px - 1, py, 1, 1);
   }
-  // eroi, dal fondo in su
-  [...eroi].sort((a, b) => a.y - b.y).forEach(h => disegnaEroe(g, h, Math.round(h.x * T - cx), Math.round(h.y * T + 6 - cy), t));
+  // eroi e mostri, dal fondo in su (i mostri si vedono solo dove arriva la luce degli eroi)
+  aggiornaMostri();
+  const figure = [...eroi.map(h => ({ h })), ...D.mostri.filter(m => luceEroi[m.k] <= 7.5).map(m => ({ m }))];
+  figure.sort((a, b) => (a.h || a.m).y - (b.h || b.m).y).forEach(({ h, m }) => h ? disegnaEroe(g, h, Math.round(h.x * T - cx), Math.round(h.y * T + 6 - cy), t) : disegnaMostro(g, m, Math.round(m.x * T - cx), Math.round(m.y * T + 6 - cy), t));
+  const tt = testoStanza(); if (tt !== ultimoTesto) { ultimoTesto = tt; infoEl.innerHTML = tt; infoEl.style.display = tt ? '' : 'none'; }
   // luce: blocchi da 4 pixel con sfumatura a gradini
   if (nebbiaOn) {
     const B = 4, x0 = Math.floor(cx / B), y0 = Math.floor(cy / B), x1 = Math.ceil((cx + vw) / B), y1 = Math.ceil((cy + vh) / B);
