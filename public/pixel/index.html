@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Dungeon pixel art – prototipo</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #0b0a0e; color: #d9d2e3; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #barra { position: fixed; inset: 0 0 auto 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: rgba(15, 12, 20, .88); border-bottom: 1px solid #2c2535; }
+  #barra select, #barra button { background: #241e2e; color: inherit; border: 1px solid #3b3249; border-radius: 6px; padding: 5px 10px; font: inherit; }
+  #barra button:active { background: #3b3249; }
+  #barra label { display: inline-flex; gap: 6px; align-items: center; }
+  #barra .suggerimento { opacity: .7; margin-left: auto; }
+  #scena { position: fixed; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="barra">
+  <select id="modulo" aria-label="Avventura"></select>
+  <button id="meno" aria-label="Rimpicciolisci">−</button>
+  <button id="piu" aria-label="Ingrandisci">＋</button>
+  <label><input type="checkbox" id="nebbia" checked> Nebbia e lanterna</label>
+  <span class="suggerimento">Tocca un quadretto: il gruppo ci cammina passando per le porte.</span>
+</div>
+<canvas id="scena"></canvas>
+<script type="module" src="pixel.js"></script>
+</body>
+</html>

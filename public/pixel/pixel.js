@@ -1,0 +1,389 @@
+// Prototipo: dungeon in pixel art con gli eroi che camminano quadretto per quadretto (nessuna immagine: tutto disegnato da codice).
+import { celleDi } from '../js/modulo.js';
+
+const T = 16;                                   // pixel per quadretto
+const LATI = { n: [0, -1], s: [0, 1], o: [-1, 0], e: [1, 0] };
+const MODULI = [
+  ['cartografo-1-il-pozzo-che-non-cera.json', '1 · Il pozzo che non c’era'],
+  ['cartografo-2-le-acque-senza-nome.json', '2 · Le acque senza nome'],
+  ['cartografo-3-la-biblioteca-dei-passi-perduti.json', '3 · La biblioteca dei passi perduti'],
+  ['cartografo-4-il-regno-cucito.json', '4 · Il regno cucito'],
+  ['cartografo-5-labisso-sotto-la-mappa.json', '5 · L’abisso sotto la mappa'],
+  ['cripta-dei-sussurri.json', 'Cripta dei sussurri'],
+  ['fortezza-di-cenere.json', 'Fortezza di cenere']
+];
+const VELOCITA = 5.5;                           // quadretti al secondo
+const AMBIENTE = 0.55;                         // luce nelle zone già viste ma non illuminate
+
+// ---------- numeri casuali ripetibili ----------
+const hash = (x, y, n = 0) => { let h = (Math.imul(x + 374761393, 668265263) ^ Math.imul(y + 1274126177, 2246822519) ^ Math.imul(n + 97, 3266489917)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+
+// ---------- caricamento e geometria ----------
+let D = null;     // dungeon corrente
+const cv = document.getElementById('scena'), ctx = cv.getContext('2d');
+let scala = innerWidth < 700 ? 2 : 3, vw = 0, vh = 0;
+
+async function carica(file) {
+  const m = await (await fetch(`/assets/moduli/${file}`)).json();
+  const M = 3, stanze = m.stanze;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const tutte = stanze.map(s => ({ s, celle: celleDi(s) }));
+  for (const { celle } of tutte) for (const [x, y] of celle) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const W = x1 - x0 + 1 + 2 * M, H = y1 - y0 + 1 + 2 * M, ox = M - x0, oy = M - y0;
+  const stanza = new Int16Array(W * H).fill(-1), corridoio = new Uint8Array(W * H);
+  tutte.forEach(({ s, celle }, i) => { for (const [x, y] of celle) { const k = (y + oy) * W + x + ox; stanza[k] = i; if (s.tipo === 'corridoio') corridoio[k] = 1; } });
+  const idx = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? -1 : y * W + x;
+  const piano = k => k >= 0 && stanza[k] >= 0;
+  // porte: chiave del lato "h:colonna,riga-linea" o "v:colonna-linea,riga"
+  const porte = new Map();
+  for (const p of m.porte || []) {
+    const [dx, dy] = LATI[p.lato], x = p.x + ox, y = p.y + oy;
+    const orizz = dy !== 0, linea = orizz ? (dy < 0 ? y : y + 1) : (dx < 0 ? x : x + 1);
+    const chiave = orizz ? `h:${x},${linea}` : `v:${linea},${y}`;
+    porte.set(chiave, { chiave, orizz, x: orizz ? x : linea, y: orizz ? linea : y, segreta: p.tipo === 'segreta', aperta: 0, a: idx(x, y), b: idx(x + dx, y + dy) });
+  }
+  // lati di parete: dove la cella accanto è un'altra stanza o il vuoto
+  const lati = new Map();
+  const segna = (chiave, lato) => { const e = lati.get(chiave) || { sotto: false, sopra: false, sx: false, dx: false }; e[lato] = true; lati.set(chiave, e); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x; if (!piano(k)) continue;
+    for (const [d, [dx, dy]] of Object.entries(LATI)) {
+      const n = idx(x + dx, y + dy);
+      if (n >= 0 && stanza[n] === stanza[k]) continue;
+      if (d === 'n') segna(`h:${x},${y}`, 'sotto'); else if (d === 's') segna(`h:${x},${y + 1}`, 'sopra');
+      else if (d === 'o') segna(`v:${x},${y}`, 'dx'); else segna(`v:${x + 1},${y}`, 'sx');
+    }
+  }
+  const passaggio = k => { const out = []; const x = k % W, y = (k / W) | 0; for (const [dx, dy] of Object.values(LATI)) {
+    const n = idx(x + dx, y + dy); if (!piano(n)) continue;
+    if (stanza[n] === stanza[k]) { out.push(n); continue; }
+    const ch = dy ? `h:${x},${dy < 0 ? y : y + 1}` : `v:${dx < 0 ? x : x + 1},${y}`, p = porte.get(ch);
+    if (p && !p.segreta) out.push(n);
+  } return out; };
+  const adiacenze = Array.from({ length: W * H }, (_, k) => piano(k) ? passaggio(k) : []);
+  const D2 = { m, W, H, stanza, corridoio, idx, piano, porte, lati, adiacenze, tutte, ox, oy, nome: m.nome };
+  D2.torce = trovaTorce(D2);
+  D2.luceTorce = new Float32Array(W * H);
+  for (const t of D2.torce) {
+    const dist = new Map([[t.k, 0]]), coda = [t.k];
+    while (coda.length) { const k = coda.shift(); const d = dist.get(k); if (d >= 5) continue; for (const n of adiacenze[k]) if (!dist.has(n)) { dist.set(n, d + 1); coda.push(n); } }
+    for (const k of dist.keys()) { const e = Math.hypot((k % W) - t.x, ((k / W) | 0) - t.y); D2.luceTorce[k] = Math.max(D2.luceTorce[k], Math.max(0, 1 - Math.max(0, e - 1) / 3.6) * 0.85); }
+  }
+  D2.scoperta = new Uint8Array(W * H); D2.visibile = new Uint8Array(W * H); D2.sporco = true;
+  D2.base = disegnaBase(D2);
+  return D2;
+}
+
+function trovaTorce(D) {
+  const out = [];
+  for (let y = 0; y < D.H; y++) for (let x = 0; x < D.W; x++) {
+    const k = y * D.W + x; if (!D.piano(k)) continue;
+    const e = D.lati.get(`h:${x},${y}`); if (!e || !e.sotto || e.sopra || D.porte.has(`h:${x},${y}`)) continue;
+    if (hash(x, y, 7) < 0.14 && !out.some(t => Math.hypot(t.x - x, t.y - y) < 4)) out.push({ x, y, k });
+  }
+  return out;
+}
+
+// ---------- tessere (disegnate una volta sola su una tela grande) ----------
+const PAV = ['#847c8e', '#7c7486', '#8a8291', '#78707f'], PAVC = ['#6f6979', '#696373', '#756f7e'];
+function pavimento(g, x, y, cor) {
+  const px = x * T, py = y * T, pal = cor ? PAVC : PAV, grout = cor ? '#4f4959' : '#5c5567';
+  const lastre = [[0, 0, 8, 8], [8, 0, 8, 8], [0, 8, 4, 8], [4, 8, 8, 8], [12, 8, 4, 8]];
+  lastre.forEach(([a, b, w, h], i) => {
+    g.fillStyle = pal[Math.floor(hash(x, y, i) * pal.length)]; g.fillRect(px + a, py + b, w, h);
+    g.fillStyle = grout; g.fillRect(px + a + w - 1, py + b, 1, h); g.fillRect(px + a, py + b + h - 1, w, 1);
+    g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(px + a, py + b, w - 1, 1);
+  });
+  for (let i = 0; i < 4; i++) { g.fillStyle = hash(x, y, 20 + i) < 0.5 ? 'rgba(0,0,0,.14)' : 'rgba(255,255,255,.09)'; g.fillRect(px + Math.floor(hash(x, y, 30 + i) * 14), py + Math.floor(hash(x, y, 40 + i) * 14), 1, 1); }
+  if (hash(x, y, 50) < 0.1) { g.fillStyle = 'rgba(30,25,38,.55)'; let cx = 3 + Math.floor(hash(x, y, 51) * 8), cy = 2 + Math.floor(hash(x, y, 52) * 4); for (let i = 0; i < 6; i++) { g.fillRect(px + cx, py + cy, 1, 1); cx += hash(x, y, 60 + i) < 0.5 ? 1 : 0; cy += 1; } }
+  if (hash(x, y, 70) < 0.07) { g.fillStyle = '#5d7a4a'; for (let i = 0; i < 4; i++) g.fillRect(px + 1 + Math.floor(hash(x, y, 71 + i) * 6), py + 1 + Math.floor(hash(x, y, 80 + i) * 5), 1, 1); }
+}
+
+function detriti(g, x, y, vicino) {
+  const px = x * T, py = y * T;
+  const n = vicino === 1 ? 26 : 9;
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(hash(x, y, 100 + i) * T), b = Math.floor(hash(x, y, 140 + i) * T), c = hash(x, y, 180 + i);
+    g.fillStyle = c < 0.5 ? '#26212d' : c < 0.85 ? '#332d3b' : '#423b4b'; g.fillRect(px + a, py + b, 2, 1 + (c > .6 ? 1 : 0));
+  }
+}
+
+const CAP = '#90879c', CAPL = '#b6adc1', SCURO = '#17141b', FACCIA = '#463e50', MALTA = '#322c3b';
+function facciaNord(g, x, y) {          // muro visto da davanti sopra la cella (x, y)
+  const px = x * T, y0 = y * T - 6;
+  g.fillStyle = SCURO; g.fillRect(px, y0 - 1, T, 1);
+  g.fillStyle = CAP; g.fillRect(px, y0, T, 3); g.fillStyle = CAPL; g.fillRect(px, y0, T, 1);
+  g.fillStyle = FACCIA; g.fillRect(px, y0 + 3, T, 8);
+  g.fillStyle = MALTA;
+  for (let r = 0; r < 2; r++) { g.fillRect(px, y0 + 7 + r * 0, T, 0); }
+  g.fillRect(px, y0 + 6, T, 1); g.fillRect(px, y0 + 10, T, 1);
+  for (let j = 0; j < 2; j++) { const off = j ? 4 : 0; for (let a = off; a < T; a += 8) g.fillRect(px + a, y0 + 3 + j * 4, 1, 3); }
+  g.fillStyle = 'rgba(255,255,255,.06)'; for (let a = 0; a < T; a += 4) g.fillRect(px + a + 1, y0 + 4, 2, 1);
+  g.fillStyle = '#221d29'; g.fillRect(px, y0 + 10, T, 1);
+}
+function bordoSottile(g, x, y, sopra, sotto) {   // parete vista dall'alto lungo la linea y
+  const px = x * T, py = y * T;
+  g.fillStyle = SCURO; if (sopra) g.fillRect(px, py - 3, T, 1); if (sotto) g.fillRect(px, py + 2, T, 1);
+  g.fillStyle = CAP; g.fillRect(px, py - (sopra ? 2 : 1), T, (sopra ? 2 : 1) + (sotto ? 2 : 1)); g.fillStyle = CAPL; g.fillRect(px, py - 1, T, 1);
+}
+function bordoVerticale(g, x, y) {
+  const px = x * T, py = y * T;
+  g.fillStyle = SCURO; g.fillRect(px - 2, py - 2, 1, T + 4); g.fillRect(px + 1, py - 2, 1, T + 4);
+  g.fillStyle = CAP; g.fillRect(px - 1, py - 2, 2, T + 4); g.fillStyle = CAPL; g.fillRect(px - 1, py - 2, 1, T + 4);
+}
+function torcia(g, x, y) {
+  const px = x * T + 8, py = y * T - 5;
+  g.fillStyle = '#2a2430'; g.fillRect(px - 1, py + 1, 2, 4); g.fillStyle = '#5b4a3a'; g.fillRect(px - 2, py, 4, 2); g.fillStyle = '#7a6046'; g.fillRect(px - 1, py, 2, 1);
+}
+
+function disegnaBase(D) {
+  const c = document.createElement('canvas'); c.width = D.W * T; c.height = D.H * T; const g = c.getContext('2d');
+  g.fillStyle = '#0b0a0e'; g.fillRect(0, 0, c.width, c.height);
+  for (let y = 0; y < D.H; y++) for (let x = 0; x < D.W; x++) {
+    const k = y * D.W + x; if (D.piano(k)) continue;
+    let vic = 0;
+    for (let dy = -2; dy <= 2 && vic !== 1; dy++) for (let dx = -2; dx <= 2; dx++) { if (D.piano(D.idx(x + dx, y + dy))) { vic = Math.max(Math.abs(dx), Math.abs(dy)) <= 1 ? 1 : 2; if (vic === 1) break; } }
+    if (vic) detriti(g, x, y, vic);
+  }
+  for (let y = 0; y < D.H; y++) for (let x = 0; x < D.W; x++) { const k = y * D.W + x; if (D.piano(k)) pavimento(g, x, y, D.corridoio[k]); }
+  const chiaveDi = (ch) => { const [t, r] = ch.split(':'); const [a, b] = r.split(',').map(Number); return [t, a, b]; };
+  const attivo = (ch) => { const p = D.porte.get(ch); return !p || p.segreta; };   // lato murato (anche una porta segreta)
+  // pareti sottili e verticali prima, facce dei muri davanti per ultime
+  for (const [ch, e] of D.lati) {
+    const [t, a, b] = chiaveDi(ch); if (!attivo(ch)) continue;
+    if (t === 'h' && !(e.sotto && !e.sopra)) bordoSottile(g, a, b, e.sopra, e.sotto);
+    else if (t === 'v') bordoVerticale(g, a, b);
+  }
+  for (const [ch, e] of D.lati) {
+    const [t, a, b] = chiaveDi(ch); if (!attivo(ch)) continue;
+    if (t === 'h' && e.sotto && !e.sopra) facciaNord(g, a, b);
+  }
+  // le porte lasciano il passaggio libero: il lato resta aperto e si disegna con l'animazione
+  for (const t of D.torce) torcia(g, t.x, t.y);
+  return c;
+}
+
+// ---------- porte animate ----------
+function disegnaPorta(g, p, camX, camY) {
+  const px = p.x * T - camX, py = p.y * T - camY, a = p.aperta;
+  const pietra = (x, y, w, h) => { g.fillStyle = SCURO; g.fillRect(x - 1, y - 1, w + 2, h + 2); g.fillStyle = CAP; g.fillRect(x, y, w, h); g.fillStyle = CAPL; g.fillRect(x, y, w, 1); };
+  if (p.orizz) {
+    pietra(px, py - 3, 2, 6); pietra(px + 14, py - 3, 2, 6);
+    g.fillStyle = '#2f2a38'; g.fillRect(px + 2, py - 3, 12, 6);
+    const w = a > 0.66 ? 2 : a > 0.33 ? 5 : 12;
+    g.fillStyle = '#7b4f26'; g.fillRect(px + 2, py - 3, w, 6);
+    g.fillStyle = '#5a3716'; for (let i = 2; i < w; i += 3) g.fillRect(px + 2 + i, py - 3, 1, 6);
+    g.fillStyle = '#3a3a42'; g.fillRect(px + 2, py - 2, w, 1); g.fillRect(px + 2, py + 1, w, 1);
+    if (a < 0.34) { g.fillStyle = '#d6b24a'; g.fillRect(px + 10, py, 1, 1); }
+  } else {
+    pietra(px - 3, py, 6, 2); pietra(px - 3, py + 14, 6, 2);
+    g.fillStyle = '#2f2a38'; g.fillRect(px - 2, py + 2, 4, 12);
+    const h = a > 0.66 ? 2 : a > 0.33 ? 5 : 12;
+    g.fillStyle = '#7b4f26'; g.fillRect(px - 2, py + 2, 4, h);
+    g.fillStyle = '#5a3716'; for (let i = 2; i < h; i += 3) g.fillRect(px - 2, py + 2 + i, 4, 1);
+    g.fillStyle = '#3a3a42'; g.fillRect(px - 2, py + 2, 1, h); g.fillRect(px + 1, py + 2, 1, h);
+  }
+}
+
+// ---------- eroi ----------
+const CLASSI = [
+  { nome: 'Guerriero', corpo: '#9a3b3b', altro: '#c9ccd6', pelle: '#e0b08a', capelli: '#5a3a22', arma: 'spada', elmo: true },
+  { nome: 'Chierico', corpo: '#e8e4f0', altro: '#e0b94a', pelle: '#e8c4a0', capelli: '#8a6a3a', arma: 'mazza' },
+  { nome: 'Elfo del fuoco', corpo: '#c4561f', altro: '#ffd36a', pelle: '#d9a27a', capelli: '#e8e0c8', arma: 'bastone', cappello: 'punta' },
+  { nome: 'Arlecchino', corpo: '#c43a5a', altro: '#e8c63a', pelle: '#e8c4a0', capelli: '#2a2030', arma: 'nessuna', cappello: 'corna' }
+];
+const r = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+function disegnaEroe(g, h, x, y, t) {   // (x, y): piedi al centro
+  const c = h.def, d = h.dir, mov = h.moving, fase = mov ? Math.floor(h.walk * 2.2) % 4 : 0, su = mov && (fase === 1 || fase === 3) ? 1 : 0;
+  y -= su ? 0 : 0;
+  r(g, 'rgba(0,0,0,.38)', x - 5, y - 2, 10, 2); r(g, 'rgba(0,0,0,.25)', x - 4, y - 3, 8, 1);
+  const botte = '#2b2433', calza = '#4a3f58';
+  if (d === 'e' || d === 'o') {
+    const aperto = mov && (fase === 1 || fase === 3), dir = d === 'e' ? 1 : -1;
+    r(g, calza, x - 1 - (aperto ? 2 * dir : 0), y - 4, 2, 3); r(g, botte, x - 1 - (aperto ? 2 * dir : 0), y - 1, 2, 1);
+    r(g, calza, x - 1 + (aperto ? 2 * dir : 0), y - 4, 2, 3 - (fase === 3 ? 1 : 0)); r(g, botte, x - 1 + (aperto ? 2 * dir : 0), y - 1 - (fase === 3 ? 1 : 0), 2, 1);
+  } else {
+    const l = fase === 1 ? 1 : 0, rr = fase === 3 ? 1 : 0;
+    r(g, calza, x - 3, y - 4, 2, 3 - l); r(g, botte, x - 3, y - 1 - l, 2, 1);
+    r(g, calza, x + 1, y - 4, 2, 3 - rr); r(g, botte, x + 1, y - 1 - rr, 2, 1);
+  }
+  const by = y - 10 - (mov && su ? 0 : 0);
+  // corpo
+  const lato = d === 'e' || d === 'o';
+  const bw = lato ? 6 : 8, bx = x - bw / 2;
+  r(g, c.corpo, bx, by, bw, 6);
+  if (c.nome === 'Arlecchino') { r(g, c.altro, bx + (lato ? 3 : 4), by, lato ? 3 : 4, 6); r(g, '#2a2030', bx + 1, by + 2, bw - 2, 1); }
+  else if (c.nome === 'Guerriero') { r(g, c.altro, bx + 1, by + 1, bw - 2, 2); r(g, '#5a3a22', bx, by + 4, bw, 1); }
+  else if (c.nome === 'Chierico') { r(g, c.altro, x - 1, by, 2, 6); r(g, c.altro, bx, by + 5, bw, 1); }
+  else { r(g, c.altro, bx, by + 4, bw, 1); r(g, '#8a3a12', bx, by + 5, bw, 1); }
+  // braccia
+  const sw = mov ? (fase === 1 ? -1 : fase === 3 ? 1 : 0) : 0;
+  if (!lato) { r(g, c.corpo, x - 6, by + 1 + sw, 2, 4); r(g, c.pelle, x - 6, by + 5 + sw, 2, 1); r(g, c.corpo, x + 4, by + 1 - sw, 2, 4); r(g, c.pelle, x + 4, by + 5 - sw, 2, 1); }
+  else { const ax = d === 'e' ? x : x - 2; r(g, c.corpo, ax, by + 1 + sw, 2, 4); r(g, c.pelle, ax, by + 5 + sw, 2, 1); }
+  // arma
+  if (c.arma === 'spada') { const ax = lato ? (d === 'e' ? x + 2 : x - 3) : x + 6; r(g, '#d8dbe6', ax, by - 1, 1, 7); r(g, '#8a6a3a', ax - 1, by + 5, 3, 1); }
+  else if (c.arma === 'mazza') { const ax = lato ? (d === 'e' ? x + 2 : x - 3) : x + 6; r(g, '#7a5a3a', ax, by + 1, 1, 6); r(g, '#c9ccd6', ax - 1, by - 1, 3, 3); }
+  else if (c.arma === 'bastone') { const ax = lato ? (d === 'e' ? x + 2 : x - 3) : x + 6; r(g, '#7a5a3a', ax, by - 3, 1, 10); r(g, (Math.floor(t * 6) % 2) ? '#ff9a3a' : '#ffd36a', ax - 1, by - 5, 3, 2); }
+  // testa
+  const hy = by - 6;
+  r(g, c.pelle, x - 3, hy, 6, 6);
+  if (d === 's') { r(g, '#241a1a', x - 2, hy + 3, 1, 1); r(g, '#241a1a', x + 1, hy + 3, 1, 1); }
+  else if (d === 'e') { r(g, '#241a1a', x + 1, hy + 3, 1, 1); } else if (d === 'o') { r(g, '#241a1a', x - 2, hy + 3, 1, 1); }
+  if (c.elmo) { r(g, c.altro, x - 3, hy - 1, 6, 3); r(g, '#8a929f', x - 3, hy + 2, 6, 1); r(g, '#c24a4a', x - 1, hy - 3, 2, 2); if (d === 's') r(g, c.pelle, x - 2, hy + 3, 4, 3), r(g, '#241a1a', x - 2, hy + 3, 1, 1), r(g, '#241a1a', x + 1, hy + 3, 1, 1); }
+  else if (c.cappello === 'punta') { r(g, '#c4561f', x - 4, hy, 8, 2); r(g, '#c4561f', x - 2, hy - 2, 4, 2); r(g, '#c4561f', x - 1, hy - 4, 2, 2); if (d === 'n') r(g, c.capelli, x - 3, hy + 2, 6, 4); }
+  else if (c.cappello === 'corna') { r(g, c.corpo, x - 3, hy - 1, 3, 3); r(g, c.altro, x, hy - 1, 3, 3); r(g, c.corpo, x - 5, hy - 3, 2, 3); r(g, c.altro, x + 3, hy - 3, 2, 3); r(g, '#d6b24a', x - 5, hy - 4, 1, 1); r(g, '#d6b24a', x + 4, hy - 4, 1, 1); if (d === 'n') r(g, c.capelli, x - 3, hy + 2, 6, 4); }
+  else { r(g, c.capelli, x - 3, hy - 1, 6, 3); if (d === 'n') r(g, c.capelli, x - 3, hy + 2, 6, 4); else if (d !== 's') r(g, c.capelli, d === 'e' ? x - 3 : x + 1, hy + 2, 2, 3); }
+}
+
+// ---------- gruppo e movimento ----------
+const eroi = [];
+function bfs(a, b) {
+  if (a === b) return [];
+  const prec = new Map([[a, -1]]), coda = [a];
+  for (let i = 0; i < coda.length; i++) { const k = coda[i]; if (k === b) break; for (const n of D.adiacenze[k]) if (!prec.has(n)) { prec.set(n, k); coda.push(n); } }
+  if (!prec.has(b)) return null;
+  const out = []; for (let k = b; k !== a; k = prec.get(k)) out.push(k); return out.reverse();
+}
+function cellaDi(h) { return D.idx(Math.floor(h.x), Math.floor(h.y)); }
+function vaiA(dest) {
+  if (!D.piano(dest)) return;
+  // il capo va nel quadretto toccato, gli altri nei quadretti liberi più vicini (anche oltre una porta se serve)
+  const ordine = [dest], vis = new Set([dest]);
+  for (let i = 0; i < ordine.length && ordine.length < eroi.length + 6; i++) for (const n of D.adiacenze[ordine[i]]) if (!vis.has(n)) { vis.add(n); ordine.push(n); }
+  eroi.forEach((h, i) => {
+    const p = bfs(cellaDi(h), ordine[i] ?? dest); if (!p) return;
+    h.path = p.map(k => [k % D.W, (k / D.W) | 0]); h.delay = i * 0.24;
+  });
+}
+function avanza(h, dt) {
+  if (h.delay > 0) { h.delay -= dt; return; }
+  let resto = VELOCITA * dt;
+  while (resto > 1e-6 && h.path.length) {
+    const [tx, ty] = h.path[0], dx = tx + 0.5 - h.x, dy = ty + 0.5 - h.y, d = Math.hypot(dx, dy);
+    if (d < 1e-6) { h.path.shift(); continue; }
+    const m = Math.min(d, resto); h.x += dx / d * m; h.y += dy / d * m; resto -= m; h.walk += m;
+    h.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'e' : 'o') : (dy > 0 ? 's' : 'n');
+    if (m >= d - 1e-6) h.path.shift();
+  }
+  h.moving = h.path.length > 0;
+}
+
+// ---------- luce e nebbia ----------
+let luceEroi = null, luceVuoto = null;
+function aggiornaLuce() {
+  const n = D.W * D.H; if (!luceEroi) { luceEroi = new Float32Array(n); luceVuoto = new Uint8Array(n); }
+  luceEroi.fill(99); luceVuoto.fill(0);
+  let nuove = false;
+  for (const h of eroi) {
+    const k0 = cellaDi(h), dist = new Map([[k0, 0]]), coda = [k0];
+    for (let i = 0; i < coda.length; i++) {
+      const k = coda[i], d = dist.get(k); if (d >= 10) continue;
+      for (const nn of D.adiacenze[k]) if (!dist.has(nn)) { dist.set(nn, d + 1); coda.push(nn); }
+    }
+    for (const k of dist.keys()) {
+      const e = Math.hypot((k % D.W) + 0.5 - h.x, ((k / D.W) | 0) + 0.5 - h.y);
+      if (e > 8.5) continue;
+      if (e < luceEroi[k]) luceEroi[k] = e;
+      if (e <= 6.5 && !D.scoperta[k]) { D.scoperta[k] = 1; nuove = true; }
+      const x = k % D.W, y = (k / D.W) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = D.idx(x + dx, y + dy); if (q >= 0 && !D.piano(q)) luceVuoto[q] = 1; }
+    }
+  }
+  if (nuove || D.sporco) {
+    D.sporco = false;
+    for (let y = 0; y < D.H; y++) for (let x = 0; x < D.W; x++) {
+      const k = y * D.W + x;
+      if (D.piano(k)) D.visibile[k] = D.scoperta[k];
+      else { let v = 0; for (let dy = -1; dy <= 1 && !v; dy++) for (let dx = -1; dx <= 1; dx++) { const q = D.idx(x + dx, y + dy); if (q >= 0 && D.scoperta[q]) { v = 1; break; } } D.visibile[k] = v; }
+    }
+  }
+}
+
+// ---------- ciclo di disegno ----------
+let cam = { x: 0, y: 0 }, tAvanti = 0, nebbiaOn = true;
+function disegna(t, dt) {
+  const g = ctx;
+  for (const h of eroi) avanza(h, dt);
+  aggiornaLuce();
+  const capo = eroi[0];
+  const bx = D.W * T, by = D.H * T;
+  const tx = capo.x * T - vw / 2, ty = capo.y * T - vh / 2;
+  cam.x += (tx - cam.x) * Math.min(1, dt * 5); cam.y += (ty - cam.y) * Math.min(1, dt * 5);
+  const cx = Math.round(bx <= vw ? (bx - vw) / 2 : Math.max(0, Math.min(bx - vw, cam.x))), cy = Math.round(by <= vh ? (by - vh) / 2 : Math.max(0, Math.min(by - vh, cam.y)));
+  g.fillStyle = '#0b0a0e'; g.fillRect(0, 0, vw, vh);
+  g.drawImage(D.base, cx, cy, vw, vh, 0, 0, vw, vh);
+  // porte
+  for (const p of D.porte.values()) {
+    if (p.segreta) continue;
+    const vicino = eroi.some(h => Math.hypot(h.x - (p.orizz ? p.x + 0.5 : p.x), h.y - (p.orizz ? p.y : p.y + 0.5)) < 1.45);
+    p.aperta += ((vicino ? 1 : 0) - p.aperta) * Math.min(1, dt * 9);
+    const ka = p.a, kb = p.b; if (!D.visibile[ka] && !D.visibile[kb]) continue;
+    disegnaPorta(g, p, cx, cy);
+  }
+  // fiamme delle torce
+  for (const o of D.torce) {
+    if (!D.visibile[o.k]) continue;
+    const f = Math.floor(t * 8 + o.x * 3) % 3, px = o.x * T + 8 - cx, py = o.y * T - 8 - cy;
+    r(g, '#ff7a1f', px - 1, py + 1 - (f === 1 ? 1 : 0), 2, 3 + (f === 1 ? 1 : 0)); r(g, '#ffd36a', px, py + 2 - (f === 1 ? 1 : 0), 1, 2); if (f === 2) r(g, '#ffb03a', px - 1, py, 1, 1);
+  }
+  // eroi, dal fondo in su
+  [...eroi].sort((a, b) => a.y - b.y).forEach(h => disegnaEroe(g, h, Math.round(h.x * T - cx), Math.round(h.y * T + 6 - cy), t));
+  // luce: blocchi da 4 pixel con sfumatura a gradini
+  if (nebbiaOn) {
+    const B = 4, x0 = Math.floor(cx / B), y0 = Math.floor(cy / B), x1 = Math.ceil((cx + vw) / B), y1 = Math.ceil((cy + vh) / B);
+    const sfarfalla = 0.92 + 0.08 * Math.sin(t * 9);
+    for (let by2 = y0; by2 < y1; by2++) for (let bx2 = x0; bx2 < x1; bx2++) {
+      const wx = bx2 * B + B / 2, wy = by2 * B + B / 2, kx = Math.floor(wx / T), ky = Math.floor(wy / T), k = D.idx(kx, ky);
+      let a = 1;
+      if (k >= 0 && D.visibile[k]) {
+        let L = 0;
+        if (D.piano(k) ? luceEroi[k] < 90 : luceVuoto[k]) {
+          let dm = 99; for (const h of eroi) dm = Math.min(dm, Math.hypot(wx / T - h.x, wy / T - h.y));
+          L = Math.max(0, Math.min(1, 1 - (dm - 3.2) / 5.4));
+        }
+        L = Math.max(L, D.luceTorce[k] * sfarfalla);
+        a = 1 - (AMBIENTE + (1 - AMBIENTE) * L); a = Math.round(a * 8) / 8;
+      }
+      if (a > 0.02) { g.fillStyle = `rgba(7,5,13,${a})`; g.fillRect(bx2 * B - cx, by2 * B - cy, B, B); }
+    }
+  }
+  cam._cx = cx; cam._cy = cy;
+}
+
+let ultimo = 0;
+function ciclo(ms) { const t = ms / 1000, dt = Math.min(0.05, t - ultimo); ultimo = t; if (D) disegna(t, dt); requestAnimationFrame(ciclo); }
+
+// ---------- interfaccia ----------
+function misura() {
+  vw = Math.ceil(innerWidth / scala); vh = Math.ceil(innerHeight / scala);
+  cv.width = vw; cv.height = vh; cv.style.width = `${vw * scala}px`; cv.style.height = `${vh * scala}px`;
+}
+async function apri(file) {
+  D = null; D = await carica(file); luceEroi = null;
+  const ing = D.tutte.findIndex(({ s }) => s.tipo === 'ingresso'), ii = ing >= 0 ? ing : 0;
+  const celle = []; for (let k = 0; k < D.stanza.length; k++) if (D.stanza[k] === ii) celle.push(k);
+  const k0 = celle[0], ord = [k0], vis = new Set([k0]);
+  for (let i = 0; i < ord.length; i++) for (const n of D.adiacenze[k0 === ord[i] ? ord[i] : ord[i]]) if (!vis.has(n)) { vis.add(n); ord.push(n); }
+  eroi.length = 0;
+  CLASSI.forEach((def, i) => { const k = ord[i % ord.length]; eroi.push({ def, x: (k % D.W) + 0.5, y: ((k / D.W) | 0) + 0.5, dir: 's', walk: 0, moving: false, path: [], delay: 0 }); });
+  cam.x = eroi[0].x * T - vw / 2; cam.y = eroi[0].y * T - vh / 2;
+  document.title = `${D.nome || 'Dungeon'} – pixel art`;
+}
+const sel = document.getElementById('modulo');
+MODULI.forEach(([f, n]) => sel.append(new Option(n, f)));
+sel.onchange = () => apri(sel.value);
+document.getElementById('piu').onclick = () => { scala = Math.min(8, scala + 1); misura(); };
+document.getElementById('meno').onclick = () => { scala = Math.max(1, scala - 1); misura(); };
+document.getElementById('nebbia').onchange = e => { nebbiaOn = e.target.checked; };
+cv.addEventListener('pointerdown', ev => {
+  if (!D) return;
+  const rc = cv.getBoundingClientRect(), x = (ev.clientX - rc.left) / scala + (cam._cx || 0), y = (ev.clientY - rc.top) / scala + (cam._cy || 0);
+  vaiA(D.idx(Math.floor(x / T), Math.floor(y / T)));
+});
+addEventListener('resize', misura);
+misura();
+const iniziale = new URLSearchParams(location.search).get('m');
+if (iniziale && MODULI.some(m => m[0] === iniziale)) sel.value = iniziale;
+apri(sel.value);
+requestAnimationFrame(ciclo);
+window.pixel = { get D() { return D; }, eroi, vaiA, bfs };
