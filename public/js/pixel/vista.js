@@ -1,7 +1,7 @@
 // Vista pixel art della mappa per le avventure scritte: dungeon a quadretti, i veri eroi del gruppo, i mostri dell'incontro, bauli e trappole.
 // Legge lo stato del gioco (S) e lo rispecchia con animazioni: non cambia nessuna regola. L'unica azione è aprire una porta con un clic
 // (come il pulsante «Apri la porta» del pannello Esplora). Le immagini sono disegnate da codice (vedi sprites.js).
-import { S, onChange, ordineMarcia } from '../state.js';
+import { S, onChange, ordineMarcia, modificato } from '../state.js';
 import { celleDi, porteDi, elementiDi, chiavePorta } from '../modulo.js';
 import { toast } from '../util.js';
 import { sonoOspite } from '../coop.js';
@@ -17,16 +17,25 @@ const MAX_MOSTRI = 6;                           // quanti mostri si disegnano pe
 const hash = (x, y, n = 0) => { let h = (Math.imul(x + 374761393, 668265263) ^ Math.imul(y + 1274126177, 2246822519) ^ Math.imul(n + 97, 3266489917)) >>> 0; h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 const r = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
 
-// ---------- preferenza dell'utente ----------
-let pref = false;
+// ---------- scelta dell'aspetto ----------
+// Si sceglie all'avvio di ogni avventura scritta e resta salvata con l'avventura (S.adv.modulo.pixel);
+// l'ultima scelta fatta (localStorage) è quella proposta la volta successiva e vale per i salvataggi che non ne hanno una.
+let pref = false, sceltaOspite = null;
 try { pref = localStorage.getItem('fad-pixel') === '1'; } catch { /* predefinito: vista classica */ }
 export const preferenza = () => pref;
-/** La vista pixel art si usa solo con le avventure scritte (moduli e campagne narrative). */
+/** La vista pixel art esiste solo per le avventure scritte (moduli e campagne narrative). */
 export const disponibile = () => !!S.adv?.modulo;
-export const attiva = () => pref && disponibile();
-export function setPreferenza(on) {
+export const attiva = () => disponibile() && !!((sonoOspite() ? sceltaOspite : null) ?? S.adv.modulo.pixel ?? pref);
+/** Memorizza la scelta da proporre alle prossime avventure. */
+export function ricorda(on) {
   pref = !!on; try { localStorage.setItem('fad-pixel', pref ? '1' : '0'); } catch { /* ok */ }
-  aggiorna(); document.dispatchEvent(new CustomEvent('pixel-cambiato'));
+}
+/** Cambia l'aspetto dell'avventura in corso. L'ospite di una partita cooperativa lo cambia solo per sé. */
+export function scegli(on) {
+  if (!disponibile()) return;
+  ricorda(on);
+  if (sonoOspite()) { sceltaOspite = !!on; aggiorna(); } else { S.adv.modulo.pixel = !!on; modificato('avventura'); }
+  document.dispatchEvent(new CustomEvent('pixel-cambiato'));
 }
 
 // ---------- tessere (disegnate una volta sola su una tela grande) ----------
