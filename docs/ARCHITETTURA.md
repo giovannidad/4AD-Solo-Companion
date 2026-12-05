@@ -75,7 +75,7 @@ stesso formato di `tiles.json`, che `map2d.metaDi` preferisce); l'immagine è un
 
 ## Vista pixel art
 
-`js/pixel/vista.js` è una seconda vista della mappa, alternativa a `map2d.js`, attiva solo con le avventure scritte (`S.adv.modulo`) e se l'utente l'ha scelta (`localStorage fad-pixel`, pulsante `#pixelBtn` e Impostazioni).
+`js/pixel/vista.js` è una seconda vista della mappa, alternativa a `map2d.js`, attiva solo con le avventure scritte (`S.adv.modulo`) e se l'utente l'ha scelta. La scelta si fa nella finestra di avvio dell'avventura (`modulo-gioco.presenta`), si salva in `S.adv.modulo.pixel` e si cambia con il pulsante `#pixelBtn`, visibile solo quando la vista è disponibile; `localStorage fad-pixel` ricorda l'ultima scelta.
 Non contiene regole: a ogni `emit()` dello stato (`sincronizza`) allinea le figure al gioco: gli eroi (`ordineMarcia()`, stanza = `tessera.stanzaModulo` di `posizione`), i mostri dell'incontro corrente (`S.adv.incontro`: numero `n`, `pv`, stanza `tessera`),
 le stanze visitate e le porte segrete scoperte (`modulo.visitate/rivelate`). Gli effetti (affondi, lampi, «-N», uscita di scena) nascono dalle differenze fra uno stato e il successivo. L'unica azione è il clic su una porta,
 che chiama `modulo-gioco.attraversa` come il pulsante del pannello Esplora. Le mappe classica e pixel art convivono: la classica resta sotto, nascosta (`visibility`), e continua ad aggiornarsi.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.22.1
+- **La mappa in pixel art si sceglie all'avvio dell'avventura:** la finestra che presenta un'avventura scritta chiede «Aspetto della mappa: Classica / Pixel art», proponendo l'ultima scelta fatta; la scelta resta salvata con quell'avventura. La voce nelle Impostazioni non c'è più.
+- Il pulsante «Pixel art» / «Mappa classica» sopra la mappa compare solo nelle avventure scritte, le uniche per cui la vista esiste: nei dungeon a tessere casuali non viene più proposta.
+
 ## 1.22.0
 - **Vista pixel art della mappa (a scelta):** nelle avventure scritte (moduli e campagne narrative) si può scegliere tra la mappa classica, a foglio quadrettato, e una mappa in pixel art. Si cambia con il pulsante «Pixel art» / «Mappa classica» sopra la mappa oppure in Impostazioni → «Aspetto della mappa»; la scelta vale da subito e viene ricordata. I dungeon a tessere casuali restano nella vista classica.
 - **Nella vista pixel art:** il dungeon è a quadretti con pavimento di lastre, pareti, torce e porte che si aprono; compaiono solo le stanze già visitate, con la nebbia di guerra e la lanterna. Gli eroi del gruppo sono figurine con l'aspetto della loro classe (25 classi, con le viste di fronte, da dietro e di lato) e camminano da una stanza all'altra attraverso le porte. Quando si apre una porta con un clic sul rombo dorato (o con il pulsante del pannello Esplora), il gruppo ci passa davvero.

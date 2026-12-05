@@ -171,8 +171,8 @@ async function avvia() {
   $('#qualita').onchange = e => { localStorage.setItem('fad-qualita', e.target.value); location.reload(); };
   if (LEGGERA) { $('#dicePhys').checked = false; $('#dicePhys').disabled = true; $('#diceLayer').remove(); }
   $$('#stageTop [data-view]').forEach(b => b.onclick = () => (Pixel.attiva() ? Pixel.setView(b.dataset.view) : table.setView(b.dataset.view)));
-  const bPx = $('#pixelBtn'), aggPx = () => { bPx.classList.toggle('on', Pixel.preferenza()); bPx.title = Pixel.disponibile() ? 'Passa dalla mappa classica a quella in pixel art e viceversa' : 'La vista pixel art vale per le avventure scritte (moduli e campagne narrative): inizia una di esse per usarla'; bPx.textContent = Pixel.preferenza() ? 'Mappa classica' : 'Pixel art'; };
-  bPx.onclick = () => { Pixel.setPreferenza(!Pixel.preferenza()); if (Pixel.preferenza() && !Pixel.disponibile()) toast('Vista pixel art scelta: si vedrà nelle avventure scritte (moduli e campagne narrative).'); };
+  const bPx = $('#pixelBtn'), aggPx = () => { bPx.parentElement.classList.toggle('hidden', !Pixel.disponibile()); bPx.classList.toggle('on', Pixel.attiva()); bPx.textContent = Pixel.attiva() ? 'Mappa classica' : 'Pixel art'; };
+  bPx.onclick = () => Pixel.scegli(!Pixel.attiva());
   document.addEventListener('pixel-cambiato', aggPx); onChange(aggPx); aggPx();
   $$('#tabs button').forEach(b => b.onclick = () => apriTab(b.dataset.tab));
   document.addEventListener('apri-tab', e => apriTab(e.detail));
