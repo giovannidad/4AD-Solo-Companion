@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Four Against Darkness</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #120d09; color: #e8dcc4; font-family: Georgia, 'Times New Roman', serif; -webkit-user-select: none; user-select: none; overflow: hidden; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; -webkit-app-region: drag; border: 1px solid #3a2c1c; box-sizing: border-box; }
+  img { width: 120px; height: 120px; border-radius: 22px; box-shadow: 0 10px 30px #000a; }
+  h1 { margin: 0; font-size: 21px; font-weight: normal; color: #e0a84a; letter-spacing: .5px; }
+  .barra { width: 300px; height: 8px; border-radius: 4px; background: #2a2016; border: 1px solid #3a2c1c; overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #a8742a, #e0a84a); transition: width .25s; }
+  #testo { font-size: 13px; color: #b8a888; min-height: 18px; text-align: center; max-width: 380px; }
+  #nuova, #salta { display: none; text-align: center; font-size: 13px; max-width: 380px; }
+  .bottoni { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+  a { -webkit-app-region: no-drag; padding: 6px 14px; border-radius: 6px; border: 1px solid #e0a84a; color: #e8dcc4; text-decoration: none; font-size: 13px; }
+  a.primo { background: #a8742a; color: #120d09; }
+</style>
+</head>
+<body>
+  <img src="../public/icone/icona-512.png" alt="">
+  <h1>Four Against Darkness</h1>
+  <div class="barra"><i id="barra"></i></div>
+  <div id="testo">Avvio…</div>
+  <div id="nuova">
+    <span id="nuovaTesto"></span>
+    <div class="bottoni"><a class="primo" href="fad:scarica">Scarica il pacchetto</a><a href="fad:dopo">Più tardi</a></div>
+  </div>
+  <div id="salta"><div class="bottoni"><a href="fad:salta">Continua senza aggiornare</a></div></div>
+<script>
+  // Chiamate dall'app (electron/main.js) con executeJavaScript; i collegamenti fad:… tornano all'app.
+  function stato(frazione, testo) {
+    document.getElementById('barra').style.width = Math.round(Math.max(0, Math.min(1, frazione)) * 100) + '%';
+    if (testo) document.getElementById('testo').textContent = testo;
+  }
+  function mostra(cosa, versione) {
+    if (cosa === 'nuova') {
+      document.getElementById('nuovaTesto').textContent = `È uscita la versione ${versione}. Questa volta cambia anche il programma: scarica il pacchetto nuovo dalla pagina delle release e installalo. Le partite salvate restano.`;
+      document.getElementById('nuova').style.display = 'block';
+      document.getElementById('testo').style.display = 'none';
+    } else if (cosa === 'salta') document.getElementById('salta').style.display = 'block';
+    else { document.getElementById('nuova').style.display = 'none'; document.getElementById('salta').style.display = 'none'; document.getElementById('testo').style.display = ''; }
+  }
+</script>
+</body>
+</html>

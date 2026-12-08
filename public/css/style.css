@@ -35,7 +35,14 @@ body.pixel-attivo #tileTools { display: none !important; }
 #pixelBtn.on { background: var(--amber-d); }
 #diceLayer { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 #diceLayer canvas { width: 100%; height: 100%; display: block; pointer-events: none; }
-#loading { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--serif); font-size: 20px; color: var(--amber); background: #120d09; }
+#loading { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; font-family: var(--serif); color: var(--amber); background: #120d09; transition: opacity .3s; }
+#loading img { width: 112px; height: 112px; border-radius: 22px; box-shadow: 0 10px 30px #000a; }
+#loading b { font-size: 21px; font-weight: normal; letter-spacing: .5px; }
+#loading .barra { width: min(300px, 80vw); height: 8px; border-radius: 4px; background: #2a2016; border: 1px solid #3a2c1c; overflow: hidden; }
+#loading .barra i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #a8742a, #e0a84a); transition: width .25s; }
+#loading small { font-size: 13px; color: #b8a888; text-align: center; max-width: 380px; min-height: 18px; font-family: system-ui, sans-serif; }
+#loading.errore small { color: #ff8a7a; }
+#loading.via { opacity: 0; pointer-events: none; }
 
 /* ---- controlli ---- */
 button, select, input[type=text], input[type=number], textarea {

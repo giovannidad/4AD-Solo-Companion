@@ -1,6 +1,7 @@
 import { $, $$, h, modal, toast, confirmBox } from './util.js';
 import { api, inizializzaApi } from './api.js';
-import { registraSw, pulisciSw, avvisoLocale } from './pwa.js';
+import { controllaAggiornamenti, pulisciSw, avvisoLocale } from './pwa.js';
+import * as Splash from './avvio.js';
 import { R, S, caricaRegole, apriCampagna, onChange, modificato, emit, ordineMarcia, log, eroePerId } from './state.js';
 import { muoviGruppo, tileById, spostamento, stanzaSicura } from './game.js';
 import * as table from './map2d.js';
@@ -126,7 +127,7 @@ async function nuovaCampagna() {
 /** Modalità locale: niente server, quindi niente cooperativa; si avvisa che i dati restano nel dispositivo; service worker per l'uso offline. */
 function modoLocale() {
   const b = $('#coopBtn'); b.disabled = true; b.title = 'La cooperativa online richiede il server di gioco (sul PC): non è disponibile quando si usa il programma dal telefono.';
-  registraSw(); avvisoLocale();
+  avvisoLocale();
 }
 async function selezionaCampagna(id) {
   await apriCampagna(id);
@@ -138,8 +139,13 @@ async function selezionaCampagna(id) {
 async function avvia() {
   try {
     const modo = await inizializzaApi();   // server (file in data/) oppure locale (IndexedDB, senza server)
-    if (modo === 'locale') modoLocale(); else pulisciSw();
+    if (modo === 'locale') {   // PWA: la splash cerca e applica gli aggiornamenti prima di caricare il resto
+      if (await controllaAggiornamenti(Splash)) return;
+      modoLocale();
+    } else pulisciSw();
+    Splash.progresso(0.3, 'Carico le regole…');
     await caricaRegole();
+    Splash.progresso(0.75, 'Preparo il tavolo…');
     table.initMap($('#mapView')); table.setTileData(R.tiles, R.tilesSet); table.setSicuraFn(stanzaSicura);
     Pixel.init($('#stageWrap'), $('#mapView'));
     // three.js e cannon-es (~1 MB) si scaricano in background: l'interfaccia parte subito e i primi tiri sono virtuali
@@ -159,8 +165,8 @@ async function avvia() {
       log(`Il gruppo si sposta nella ${tileById(tileId)?.nome.toLowerCase()}.`); modificato();
       spostamento(da, tileId);
     });
-    $('#loading').remove(); window.__avvioMs = Math.round(performance.now());
-  } catch (e) { $('#loading').textContent = 'Errore: ' + e.message; console.error(e); return; }
+    window.__avvioMs = Math.round(performance.now());
+  } catch (e) { Splash.errore('Errore: ' + e.message); console.error(e); return; }
 
   fetch('versione.json').then(r => r.json()).then(v => { if (v.versione) $('#ver').textContent = '· v' + v.versione; }).catch(() => {});
   $('#esporta').onclick = () => esportaMappa();
@@ -181,20 +187,23 @@ async function avvia() {
   onChange(programma);
 
   // partita cooperativa come ospite: niente campagne locali, lo stato arriva dall'ospitante
+  const pronto = () => { Splash.chiudi(); document.body.classList.add('pronto'); };   // la splash si toglie quando il tavolo è pronto
   const qs = new URLSearchParams(location.search);
   if (qs.get('coop')) {
+    pronto();
     table.permessi.tessere = false; table.permessi.token = id => Coop.eMio(id);
     S.party = { eroi: [], ordine: [] }; S.adv = { tessere: [], attiva: false }; S.registro = [];
     try { await Coop.unisciti(qs.get('coop'), qs.get('nome') || localStorage.getItem('fad-nome') || 'Ospite'); }
     catch (e) { toast(e.message, 'warn'); setTimeout(() => { location.href = location.pathname; }, 2500); }
     return;
   }
+  Splash.progresso(0.85, 'Apro la campagna…');
   let lista = await caricaElencoCampagne();
-  if (!lista.length) { const c = await nuovaCampagna() || await api.creaCampagna('Campagna'); lista = await caricaElencoCampagne(c.id); }
+  if (!lista.length) { pronto(); const c = await nuovaCampagna() || await api.creaCampagna('Campagna'); lista = await caricaElencoCampagne(c.id); }
   const salvata = localStorage.getItem('4ad-campagna');
   const id = lista.find(c => c.id === salvata)?.id || lista[0].id;
   $('#campSel').value = id;
-  await selezionaCampagna(id);
+  try { await selezionaCampagna(id); } finally { pronto(); }
   $('#campSel').onchange = e => selezionaCampagna(e.target.value);
   $('#campNew').onclick = async () => { const c = await nuovaCampagna(); if (c) { await caricaElencoCampagne(c.id); await selezionaCampagna(c.id); } };
   $('#campDel').onclick = async () => {

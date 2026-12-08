@@ -1,6 +1,7 @@
 // Service worker (solo modalità locale / PWA): app disponibile offline. Non viene mai registrato quando c'è il server di gioco.
 // Cache versionata: il valore di BUILD è sostituito da tools/prepara-statico.js con versione + impronta dei file.
-// Strategia: cache first con aggiornamento in background; una nuova versione resta in attesa finché l'utente non conferma.
+// Strategia: cache first con aggiornamento in background. Una nuova versione si installa mandando l'avanzamento alla pagina e
+// si attiva quando la pagina lo chiede (all'avvio, dalla splash screen, oppure con «Ricarica» se è arrivata durante la partita).
 const BUILD = '__BUILD__';
 const CACHE = '4ad-' + BUILD;
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/main.js',
@@ -8,12 +9,20 @@ const BASE = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/m
 const url = p => new URL(p, self.registration.scope).href;
 const INDEX = url('index.html');
 
+// avanzamento del download, per la barra della splash screen (pwa.js)
+async function avanzamento(fatti, totale) {
+  for (const cl of await self.clients.matchAll({ includeUncontrolled: true, type: 'window' })) cl.postMessage({ tipo: 'aggiornamento', build: BUILD, fatti, totale });
+}
 async function precarica() {
   const c = await caches.open(CACHE);
-  await c.addAll(BASE.map(p => new Request(url(p), { cache: 'reload' })));   // indispensabili: se mancano l'installazione fallisce
   let altri = [];
-  try { const r = await fetch(url('elenco-file.json'), { cache: 'no-store' }); if (r.ok) altri = (await r.json()).file || []; } catch { /* nessun elenco: si impara a mano a mano */ }
-  await Promise.all(altri.map(p => c.add(new Request(url(p), { cache: 'reload' })).catch(() => {})));   // il resto è «al meglio»
+  try { const r = await fetch(url('elenco-file.json'), { cache: 'no-store' }); if (r.ok) altri = ((await r.json()).file || []).filter(p => !BASE.includes(p)); } catch { /* nessun elenco: si impara a mano a mano */ }
+  const totale = BASE.length + altri.length; let fatti = 0;
+  avanzamento(0, totale);
+  await c.addAll(BASE.map(p => new Request(url(p), { cache: 'reload' })));   // indispensabili: se mancano l'installazione fallisce
+  fatti = BASE.length; avanzamento(fatti, totale);
+  await Promise.all(altri.map(p => c.add(new Request(url(p), { cache: 'reload' })).catch(() => {})   // il resto è «al meglio»
+    .then(() => { fatti++; if (fatti % 8 === 0 || fatti === totale) avanzamento(fatti, totale); })));
 }
 self.addEventListener('install', e => e.waitUntil(precarica()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -33,6 +42,6 @@ async function rispondi(req) {
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== self.location.origin || u.pathname.includes('/api/')) return;
-  if (u.pathname.endsWith('/sw.js') || u.pathname.endsWith('/elenco-file.json')) return;
+  if (u.pathname.endsWith('/sw.js') || u.pathname.endsWith('/elenco-file.json') || u.pathname.endsWith('/versione.json')) return;
   e.respondWith(rispondi(r).catch(() => Response.error()));
 });

@@ -15,7 +15,19 @@ Browser / Electron  ──HTTP──▶  server.js  ──▶  data/campagne/<id
   - file statici da `public/`, `/assets/…` e `/rules/…`
   Scrive con file temporaneo + rename (atomico). I nomi dei file ammessi sono una lista fissa.
 - **Variabile `FAD_DATA`**: cartella delle campagne (usata da Electron per salvare nella cartella dati dell'utente).
-- **Electron (`electron/main.js`)**: avvia il server su una porta libera e apre una finestra.
+- **Variabile `FAD_CONTENUTI`**: cartella con un aggiornamento del gioco scaricato (stessa forma di `web-statico/`: file di `public/` alla radice, più
+  `assets/` e `rules/`); se c'è, il server la usa al posto di `public/`, `assets/` e `data/rules/` del programma, e `/versione.json` riporta la sua versione.
+- **Electron (`electron/main.js`)**: apre la splash screen (`electron/splash.html`: logo, barra, messaggio; i pulsanti sono collegamenti `fad:…`
+  intercettati con `will-navigate`), controlla gli aggiornamenti, poi avvia il server su una porta libera e apre la finestra del gioco; la splash si chiude
+  quando il gioco è pronto (`ready-to-show`).
+- **Aggiornamenti dell'app desktop (`electron/aggiorna.js`)**: legge `versione.json` dal sito pubblicato (`FAD_URL_AGGIORNAMENTI` per le prove).
+  Se la versione è più nuova e il campo `guscio` coincide con l'impronta dell'app installata (`electron/impronta.js`: SHA-1 di `electron/*`,
+  `server.js` e `coop.js`, senza `\r`), scarica i file di `elenco-file.json` in `<dati utente>/contenuti/<build>/`, controlla lo SHA-1 di ognuno e scrive
+  `contenuti/attivo.json`; all'avvio successivo li usa finché sono più nuovi del programma installato (un pacchetto più recente li fa togliere).
+  Se il guscio è diverso l'aggiornamento non si può applicare: la splash propone di scaricare il pacchetto dalla pagina delle release.
+  Senza connessione, con un errore o con «Continua senza aggiornare» (dopo 10 s di download) parte la versione installata.
+  Non si usa l'aggiornamento automatico di Electron (Squirrel): richiede una firma Apple a pagamento e un installatore Windows, che non ci sono.
+  Gli aggiornamenti si cercano solo nell'app impacchettata, mai con `npm run desktop`.
 
 ## Modalità locale (PWA, senza server)
 
@@ -25,10 +37,15 @@ Browser / Electron  ──HTTP──▶  server.js  ──▶  data/campagne/<id
   `?locale=1` forza la modalità locale. In locale: `navigator.storage.persist()`, pulsanti Esporta/Importa campagna nelle Impostazioni
   (file JSON `{formato:'4ad-campagna', …}`; l'importazione crea sempre una nuova campagna), pulsante Cooperativa disattivato.
 - `public/sw.js` + `public/js/pwa.js`: il service worker è registrato SOLO in modalità locale; in modalità server viene rimosso (con le sue cache `4ad-*`)
-  se presente. Cache `4ad-<versione>-<impronta>`, risposta dalla cache con aggiornamento in background; una nuova versione resta in attesa e
-  compare l'avviso «Aggiornamento disponibile, ricarica». Non intercetta mai `/api/`.
-- `tools/prepara-statico.js [cartella]` crea la cartella da pubblicare (public/ + `assets/` + `rules/`), scrive `versione.json` (da `package.json`),
-  `elenco-file.json` (file da mettere in cache) e inserisce l'impronta in `sw.js`. Senza questo passaggio il service worker funziona lo stesso,
+  se presente. Cache `4ad-<versione>-<impronta>`, risposta dalla cache con aggiornamento in background. Non intercetta mai `/api/` né `versione.json`.
+- Splash screen (`#loading` in `index.html`, `public/js/avvio.js`): logo, barra e messaggio, sopra tutto finché il tavolo non è pronto (classe `pronto` sul body).
+  In modalità locale `pwa.controllaAggiornamenti` registra il service worker e chiama `reg.update()`: se c'è una versione nuova, il service worker in
+  installazione manda alla pagina l'avanzamento del download (`{tipo:'aggiornamento', build, fatti, totale}`), poi la pagina gli chiede `skipWaiting`
+  e si ricarica con la versione nuova. Al primo avvio (nessun service worker attivo) non c'è nulla da aggiornare. Dopo 10 s compare «Continua senza
+  aggiornare» (l'aggiornamento resta in attesa e si applica all'avvio successivo). Una versione trovata durante la partita mostra ancora l'avviso
+  «Aggiornamento disponibile, ricarica».
+- `tools/prepara-statico.js [cartella]` crea la cartella da pubblicare (public/ + `assets/` + `rules/`), scrive `versione.json` (`versione` da `package.json`, `build`, `guscio`),
+  `elenco-file.json` (file da mettere in cache, con lo SHA-1 di ciascuno in `hash`) e inserisce l'impronta in `sw.js`. Senza questo passaggio il service worker funziona lo stesso,
   ma mette in cache solo i file indispensabili e quelli usati man mano.
 - Percorsi relativi alla pagina (`css/`, `js/`, `vendor/`, `assets/`, `rules/`, `versione.json`), quindi l'app può stare in una sottocartella.
   Il percorso delle tessere salvate in `avventura.json` è ora `assets/…` (i vecchi salvataggi `/assets/…` vengono convertiti al caricamento).

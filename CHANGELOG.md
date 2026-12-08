@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0
+- **Schermata di avvio con aggiornamento automatico:** all'apertura compaiono il logo e una barra di avanzamento. Intanto il programma cerca la versione più recente e, se c'è, la scarica e la applica da solo, mostrando quanti file mancano. Vale per l'app per telefono (PWA) e per l'app per Mac e Windows. Senza connessione parte la versione già installata; se il download è lento si può continuare senza aggiornare (l'aggiornamento si applica all'avvio successivo). Le partite salvate non vengono toccate.
+- **App per Mac e Windows:** si aggiorna da sola quando cambia il gioco (grafica, regole, interfaccia). Se cambia anche il programma, la schermata di avvio propone di scaricare il pacchetto nuovo dalla pagina delle release. Per arrivare a questa versione dalla 1.22.1 o precedenti va scaricata a mano una volta.
+
 ## 1.22.1
 - **La mappa in pixel art si sceglie all'avvio dell'avventura:** la finestra che presenta un'avventura scritta chiede «Aspetto della mappa: Classica / Pixel art», proponendo l'ultima scelta fatta; la scelta resta salvata con quell'avventura. La voce nelle Impostazioni non c'è più.
 - Il pulsante «Pixel art» / «Mappa classica» sopra la mappa compare solo nelle avventure scritte, le uniche per cui la vista esiste: nei dungeon a tessere casuali non viene più proposta.

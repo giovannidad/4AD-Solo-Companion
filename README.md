@@ -35,6 +35,7 @@ Indirizzo: **https://giovannidad.github.io/4AD-Solo-Companion/**
 - **PC:** Chrome ed Edge mostrano l'icona di installazione nella barra dell'indirizzo.
 
 Questa versione non usa il server: le campagne si salvano nella memoria del browser del dispositivo e, dopo il primo caricamento, funziona anche offline.
+All'avvio la schermata iniziale (logo e barra di avanzamento) cerca gli aggiornamenti: se c'è una versione nuova la scarica e la applica da sola.
 Il browser può cancellare quei dati (soprattutto su iPhone): ogni tanto usa «Esporta campagna» nelle Impostazioni; con «Importa campagna» la ritrovi su un altro dispositivo.
 La cooperativa online richiede il server e non è disponibile. L'interfaccia per telefono (barra in basso, mappa al tocco) è stata provata finora solo
 nel browser del computer, con la finestra ridimensionata: non su un telefono vero. Dettagli in `docs/ARCHITETTURA.md`.
@@ -69,6 +70,11 @@ Al primo avvio:
 
 I salvataggi dell'app installata stanno nella cartella dati dell'utente (menu *File → Apri cartella dei salvataggi*).
 
+**Aggiornamenti.** All'avvio una schermata con il logo e una barra di avanzamento cerca la versione più recente sul sito.
+Se è cambiato solo il gioco (grafica, regole, interfaccia: il caso più comune) la scarica e la applica da sola; se è cambiato
+anche il programma (Electron o il server) propone di scaricare il pacchetto nuovo dalla pagina delle release. Senza connessione
+parte la versione già installata. Le partite salvate non vengono toccate. Dalla 1.22.1 o precedenti si passa alla 1.23.0 scaricandola a mano una volta.
+
 ## Documentazione
 
 - [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md) – struttura del codice e dei dati
@@ -80,7 +86,8 @@ I salvataggi dell'app installata stanno nella cartella dati dell'utente (menu *F
 
 ```
 server.js            server Node senza dipendenze (API + file statici)
-electron/main.js     guscio desktop
+electron/main.js     guscio desktop: splash screen, server locale, finestra
+electron/aggiorna.js aggiornamento del gioco all'avvio (dal sito pubblicato)
 public/              frontend (ES modules, nessun bundler)
   js/map2d.js        mappa 2D, matita, segnalini
   js/table3d.js      dadi 3D (three.js + cannon-es)

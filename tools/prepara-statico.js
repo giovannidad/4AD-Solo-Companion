@@ -2,12 +2,13 @@
 // Prepara la cartella da pubblicare su un host statico (versione per telefono / PWA, senza server di gioco).
 // Uso: node tools/prepara-statico.js [cartella-di-destinazione]     (predefinita: web-statico/)
 // Copia public/, assets/ (-> assets/) e data/rules/ (-> rules/), poi scrive:
-//   versione.json     { versione (da package.json), build (impronta dei file) }
-//   elenco-file.json  elenco dei file da mettere in cache per l'uso offline
+//   versione.json     { versione (da package.json), build (impronta dei file), guscio (impronta dell'app desktop) }
+//   elenco-file.json  elenco dei file da mettere in cache per l'uso offline, con l'impronta SHA-1 di ciascuno
 // e inserisce l'impronta in sw.js: a ogni modifica dei file il service worker cambia e il telefono propone l'aggiornamento.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { impronta } = require('../electron/impronta.js');
 
 const ROOT = path.join(__dirname, '..');
 const DEST = path.resolve(process.argv[2] || path.join(ROOT, 'web-statico'));
@@ -37,7 +38,10 @@ for (const f of file) {
 }
 const sw = path.join(DEST, 'sw.js');
 fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace('__BUILD__', build));
-fs.writeFileSync(path.join(DEST, 'versione.json'), JSON.stringify({ versione, build }));
+// guscio: impronta della parte dell'app desktop che un aggiornamento scaricato non può cambiare (vedi electron/impronta.js)
+fs.writeFileSync(path.join(DEST, 'versione.json'), JSON.stringify({ versione, build, guscio: impronta(ROOT) }));
 const cache = file.map(f => f.rel).filter(r => r !== 'sw.js');
-fs.writeFileSync(path.join(DEST, 'elenco-file.json'), JSON.stringify({ build, file: cache }));
+// hash: impronta SHA-1 di ogni file, con cui l'app desktop controlla i file che scarica
+const sha = rel => crypto.createHash('sha1').update(fs.readFileSync(path.join(DEST, rel))).digest('hex');
+fs.writeFileSync(path.join(DEST, 'elenco-file.json'), JSON.stringify({ build, file: cache, hash: Object.fromEntries(cache.map(r => [r, sha(r)])) }));
 console.log(`Pronto in ${DEST}: ${file.length} file, versione ${versione}, build ${build}`);
