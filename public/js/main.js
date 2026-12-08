@@ -16,6 +16,11 @@ import { renderDungeon, renderIncontro, renderStrumenti, renderRegistro, firmaUI
 import './mobile.js';   // versione per telefono: schede in basso, menu, suggerimenti al tocco (sul desktop non fa nulla)
 import './tocco.js';    // gesti sulla mappa: pizzico per lo zoom, doppio tocco per «adatta»
 
+// il programma è partito: si toglie l'eventuale avviso del controllo in index.html (avvio lento, non bloccato)
+window.fadAvviato = true;
+document.getElementById('loading')?.classList.remove('errore');
+Splash.azione();
+
 let tab = 'dungeon';
 
 // ---------------- qualità grafica (leggera = per computer datati) ----------------

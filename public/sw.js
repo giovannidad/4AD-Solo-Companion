@@ -1,6 +1,6 @@
 // Service worker (solo modalità locale / PWA): app disponibile offline. Non viene mai registrato quando c'è il server di gioco.
 // Cache versionata: il valore di BUILD è sostituito da tools/prepara-statico.js con versione + impronta dei file.
-// Strategia: cache first con aggiornamento in background. Una nuova versione si installa mandando l'avanzamento alla pagina e
+// Strategia: cache first con aggiornamento in background. Una nuova versione si installa (tutta o niente) mandando l'avanzamento alla pagina e
 // si attiva quando la pagina lo chiede (all'avvio, dalla splash screen, oppure con «Ricarica» se è arrivata durante la partita).
 const BUILD = '__BUILD__';
 const CACHE = '4ad-' + BUILD;
@@ -21,8 +21,13 @@ async function precarica() {
   avanzamento(0, totale);
   await c.addAll(BASE.map(p => new Request(url(p), { cache: 'reload' })));   // indispensabili: se mancano l'installazione fallisce
   fatti = BASE.length; avanzamento(fatti, totale);
-  await Promise.all(altri.map(p => c.add(new Request(url(p), { cache: 'reload' })).catch(() => {})   // il resto è «al meglio»
+  // Tutti i file servono per l'uso offline: ciascuno si riprova una volta e, se ne manca anche uno (connessione caduta a metà),
+  // l'installazione fallisce. Così resta attiva la versione precedente, completa, e l'aggiornamento si ritenta al prossimo avvio.
+  const prendi = p => c.add(new Request(url(p), { cache: 'reload' }));
+  let mancanti = 0;
+  await Promise.all(altri.map(p => prendi(p).catch(() => prendi(p)).catch(() => { mancanti++; })
     .then(() => { fatti++; if (fatti % 8 === 0 || fatti === totale) avanzamento(fatti, totale); })));
+  if (mancanti) { await caches.delete(CACHE); throw new Error(`aggiornamento incompleto: ${mancanti} file non scaricati`); }
 }
 self.addEventListener('install', e => e.waitUntil(precarica()));
 self.addEventListener('activate', e => e.waitUntil((async () => {

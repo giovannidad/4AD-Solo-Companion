@@ -44,6 +44,11 @@ Browser / Electron  ──HTTP──▶  server.js  ──▶  data/campagne/<id
   e si ricarica con la versione nuova. Al primo avvio (nessun service worker attivo) non c'è nulla da aggiornare. Dopo 10 s compare «Continua senza
   aggiornare» (l'aggiornamento resta in attesa e si applica all'avvio successivo). Una versione trovata durante la partita mostra ancora l'avviso
   «Aggiornamento disponibile, ricarica».
+  Se l'app è già installata non si attende `register()` ma si usa `getRegistration()`: il browser mette `register()` in coda dietro a un'installazione
+  partita da sola all'apertura e la splash resterebbe ferma senza avanzamento. L'installazione è «tutto o niente»: ogni file si riprova una volta e,
+  se ne manca anche uno (connessione caduta), la nuova cache si cancella e l'installazione fallisce, così resta attiva la versione completa.
+  Un controllo in `index.html` (script in linea) mostra dopo 20 s «Riprova» / «Riscarica l'app» se `main.js` non è partito (`window.fadAvviato`):
+  «Riscarica» toglie il service worker e le cache `4ad-*` (non le partite) e ricarica.
 - `tools/prepara-statico.js [cartella]` crea la cartella da pubblicare (public/ + `assets/` + `rules/`), scrive `versione.json` (`versione` da `package.json`, `build`, `guscio`),
   `elenco-file.json` (file da mettere in cache, con lo SHA-1 di ciascuno in `hash`) e inserisce l'impronta in `sw.js`. Senza questo passaggio il service worker funziona lo stesso,
   ma mette in cache solo i file indispensabili e quelli usati man mano.

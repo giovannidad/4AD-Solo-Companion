@@ -25,13 +25,20 @@ const ricaricaUnaVolta = () => { if (!ricarica) { ricarica = true; location.relo
  */
 export async function controllaAggiornamenti({ progresso, azione }) {
   if (!haSw) return false;
-  let reg;
-  try { reg = await navigator.serviceWorker.register('sw.js'); } catch (e) { console.warn('service worker', e); return false; }
+  // Se l'app è già installata non si aspetta register(): il browser mette in coda la richiesta dietro a un eventuale download
+  // della versione nuova partito da solo all'apertura, e la splash resterebbe ferma senza avanzamento fino alla fine.
+  let reg = navigator.serviceWorker.controller ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
+  if (reg) navigator.serviceWorker.register('sw.js').catch(() => {});
+  else {
+    try { reg = await navigator.serviceWorker.register('sw.js'); } catch (e) { console.warn('service worker', e); return false; }
+  }
   navigator.serviceWorker.addEventListener('controllerchange', ricaricaUnaVolta);
   avvisaDopo(reg);
   if (!navigator.serviceWorker.controller) return false;   // prima installazione: l'app si salva per l'offline in background
   progresso(0.06, 'Cerco aggiornamenti…');
-  if (!reg.waiting && !reg.installing) await Promise.race([reg.update().catch(() => {}), attesa(6000)]);
+  if (!reg.waiting && !reg.installing) {
+    await Promise.race([reg.update().catch(() => {}), attesa(6000), new Promise(r => reg.addEventListener('updatefound', r, { once: true }))]);
+  }
   const nuovo = reg.waiting || reg.installing;
   if (!nuovo) { progresso(0.12, navigator.onLine === false ? 'Senza connessione: avvio la versione salvata' : 'Nessun aggiornamento'); return false; }
 

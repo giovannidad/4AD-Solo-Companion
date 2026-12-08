@@ -75,5 +75,25 @@
     <a class="bn-btn" href="https://www.amazon.it/stores/Andrea-Sfiligoi/author/B007NAALH2?ref=ap_rdr&amp;shoppingPortalEnabled=true&amp;tag=corsofotograf-21" target="_blank" rel="noopener sponsored">Acquista i manuali su Amazon</a>
   </footer>
   <script type="module" src="js/main.js"></script>
+  <script>
+    // Se dopo 20 s il programma non è ancora partito (per esempio file mancanti senza connessione) la splash non resta ferma:
+    // propone di riprovare oppure di riscaricare l'app da capo (le partite salvate non si toccano).
+    setTimeout(function () {
+      var l = document.getElementById('loading');
+      if (window.fadAvviato || !l) return;
+      l.classList.add('errore');
+      document.getElementById('loadingTesto').textContent = 'L\u2019app non riesce a partire. Controlla la connessione e riprova.';
+      var box = document.getElementById('loadingAzioni'); box.innerHTML = '';
+      function bottone(testo, fn) { var b = document.createElement('button'); b.textContent = testo; b.onclick = fn; box.appendChild(b); }
+      bottone('Riprova', function () { location.reload(); });
+      if (navigator.serviceWorker && window.caches) bottone('Riscarica l\u2019app', function () {
+        navigator.serviceWorker.getRegistrations()
+          .then(function (rr) { return Promise.all(rr.map(function (r) { return r.unregister(); })); })
+          .then(function () { return caches.keys(); })
+          .then(function (kk) { return Promise.all(kk.filter(function (k) { return k.indexOf('4ad-') === 0; }).map(function (k) { return caches.delete(k); })); })
+          .then(function () { location.reload(); }, function () { location.reload(); });
+      });
+    }, 20000);
+  </script>
 </body>
 </html>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.1
+- **Correzione (app per telefono):** con una connessione lenta la schermata di avvio restava ferma su «Carico il tavolo…» senza mostrare l'avanzamento dell'aggiornamento né il pulsante «Continua senza aggiornare». Ora la barra avanza subito.
+- **Correzione (app per telefono):** se la connessione cadeva a metà di un aggiornamento, all'avvio successivo poteva entrare in uso una versione incompleta e l'app non partiva più senza rete. Ora un aggiornamento si applica solo se è stato scaricato per intero; altrimenti resta la versione precedente e si riprova al prossimo avvio.
+- Se l'app non riesce a partire, dopo 20 secondi la schermata di avvio propone «Riprova» oppure «Riscarica l'app», che la reinstalla da capo senza toccare le partite salvate.
+
 ## 1.23.0
 - **Schermata di avvio con aggiornamento automatico:** all'apertura compaiono il logo e una barra di avanzamento. Intanto il programma cerca la versione più recente e, se c'è, la scarica e la applica da solo, mostrando quanti file mancano. Vale per l'app per telefono (PWA) e per l'app per Mac e Windows. Senza connessione parte la versione già installata; se il download è lento si può continuare senza aggiornare (l'aggiornamento si applica all'avvio successivo). Le partite salvate non vengono toccate.
 - **App per Mac e Windows:** si aggiorna da sola quando cambia il gioco (grafica, regole, interfaccia). Se cambia anche il programma, la schermata di avvio propone di scaricare il pacchetto nuovo dalla pagina delle release. Per arrivare a questa versione dalla 1.22.1 o precedenti va scaricata a mano una volta.

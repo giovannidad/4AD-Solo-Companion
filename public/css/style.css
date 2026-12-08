@@ -42,6 +42,7 @@ body.pixel-attivo #tileTools { display: none !important; }
 #loading .barra i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #a8742a, #e0a84a); transition: width .25s; }
 #loading small { font-size: 13px; color: #b8a888; text-align: center; max-width: 380px; min-height: 18px; font-family: system-ui, sans-serif; }
 #loading.errore small { color: #ff8a7a; }
+#loadingAzioni { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 #loading.via { opacity: 0; pointer-events: none; }
 
 /* ---- controlli ---- */
