@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.24.3
+- **Avventure scritte, riquadro «Esplora»:** i pulsanti «Torna in…» mostrano il numero della stanza, lo stesso scritto sulla mappa (E per l'ingresso).
+
 ## 1.24.2
 - **Correzione (app per telefono):** dopo un aggiornamento la barra in basso poteva non vedersi finché non si chiudeva e riapriva l'app.
 

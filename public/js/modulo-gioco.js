@@ -136,6 +136,8 @@ export async function scegliFinale(def) {
 // ---------------- esplorazione ----------------
 const NOMI_LATO = { n: 'nord', s: 'sud', e: 'est', o: 'ovest' };
 const tessDi = id => adv().tessere.find(t => t.stanzaModulo === id);
+// lo stesso numero scritto sulla mappa: «E» per l'ingresso, altrimenti l'ordine in cui la stanza è stata scoperta
+const numeroDi = id => { const t = tessDi(id); return !t ? '' : t.tipo === 'ingresso' ? 'E' : t.idx ? String(t.idx) : ''; };
 /** Porte della stanza in cui si trova il gruppo: quelle normali e le segrete già scoperte. */
 export function uscite() {
   const cur = G.tileById(adv().stanzaCorrente); if (!cur?.stanzaModulo) return [];
@@ -272,7 +274,7 @@ export function cartaEsplora() {
   if (!us.length) box.append(h('p', { class: 'hint' }, 'Nessuna uscita visibile. Perquisire la stanza può rivelare una porta segreta.'));
   for (const u of us) {
     box.append(h('div', { class: 'row' },
-      btn(u.visitata ? `Torna in «${u.nomeVerso}»` : `Apri la porta a ${NOMI_LATO[u.lato]}`, () => attraversa(u), u.visitata ? '' : 'primary big'),
+      btn(u.visitata ? `Torna in ${numeroDi(u.verso) ? numeroDi(u.verso) + ' · ' : ''}«${u.nomeVerso}»` : `Apri la porta a ${NOMI_LATO[u.lato]}`, () => attraversa(u), u.visitata ? '' : 'primary big'),
       u.visitata ? null : h('small', { class: 'hint' }, 'stanza non ancora esplorata'),
       u.tipo === 'segreta' ? h('small', { class: 'hint' }, 'porta segreta') : null));
   }
