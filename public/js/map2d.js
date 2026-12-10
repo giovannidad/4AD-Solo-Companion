@@ -440,6 +440,20 @@ export function setView(nome) {
   invalidate();
 }
 
+/**
+ * Porta la vista sui personaggi, con circa 11 quadretti sul lato corto del riquadro (mai più lontana del foglio intero).
+ * Senza segnalini sulla mappa (nessuna avventura in corso) si mostra tutto il foglio.
+ */
+export function centraGruppo() {
+  const visti = tokens.filter(t => !t.hidden);
+  setView('fit');
+  if (!visti.length || !W) return;
+  const xs = visti.map(t => t.tx), ys = visti.map(t => t.ty);
+  view.x = (Math.min(...xs) + Math.max(...xs)) / 2; view.y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  view.zoom = Math.min(90, Math.max(view.zoom, Math.min(W, H) / 11));
+  invalidate();
+}
+
 // ---------------- interazione ----------------
 function hit(wx, wy) {
   const list = [...tiles.values()].sort((a, b) => (a.d.pending ? 1 : 0) - (b.d.pending ? 1 : 0));

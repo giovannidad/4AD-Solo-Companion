@@ -138,6 +138,7 @@ async function selezionaCampagna(id) {
   table.setTema(S.adv.tema); table.setTiles(S.adv.tessere);
   table.selectTile(null);
   disegna(true);
+  table.centraGruppo();   // all'apertura la mappa inquadra i personaggi
 }
 
 async function avvia() {

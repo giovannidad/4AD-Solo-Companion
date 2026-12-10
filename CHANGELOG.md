@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.24.1
+- **La mappa si apre sui personaggi:** all'avvio dell'app, e quando si cambia campagna, la vista è centrata sul gruppo e ingrandita quanto basta per vederlo bene. «Adatta» mostra come prima tutto il foglio.
+
 ## 1.24.0
 - **Telefono: mappa sopra e incontro sotto.** La barra in basso ha ora due schede, Gruppo e Dungeon. In Dungeon la mappa sta in alto e sotto ci sono il pannello di esplorazione, l'incontro, gli strumenti e il registro, senza dover cambiare scheda. Il pulsante ⤢ porta la mappa a tutto schermo (anche con la formula libera dei dadi) e poi torna alla vista divisa. Con il telefono in orizzontale mappa e pannello sono affiancati.
 - **Rimossa la vista pixel art:** la mappa è solo quella classica, e la scelta «Aspetto della mappa» all'avvio delle avventure scritte non c'è più. Le partite salvate restano valide.
