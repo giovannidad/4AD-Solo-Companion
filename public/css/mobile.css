@@ -1,6 +1,6 @@
 /* Versione per telefono e tablet (schermi fino a 860 px): una scheda alla volta con barra in basso.
    Tutto sta dentro la media query: sopra gli 860 px questo file non cambia nulla. */
-#barraSchede, #menuBtn, #espToggle { display: none; }
+#barraSchede, #menuBtn, #espToggle, #mappaIntera { display: none; }
 
 @media (max-width: 860px) {
   :root { --barra: 58px; }
@@ -22,10 +22,15 @@
   .camp button { min-height: 48px; }
   .camp::after { content: 'Tieni premuto un pulsante o una sigla per leggerne la descrizione.'; grid-column: 1 / -1; color: var(--mute); font-size: 12px; }
 
-  /* ---- una scheda alla volta ---- */
+  /* ---- schede: Gruppo, oppure Dungeon (mappa sopra e pannello sotto) ---- */
   #layout { display: block; position: relative; flex: 1; min-height: 0; }
   #left, #stageWrap, #right { position: absolute; inset: 0; visibility: hidden; pointer-events: none; border: 0; max-height: none; }
-  body[data-scheda=gruppo] #left, body[data-scheda=mappa] #stageWrap, body[data-scheda=dungeon] #right { visibility: visible; pointer-events: auto; }
+  body[data-scheda=gruppo] #left, body[data-scheda=dungeon] #stageWrap, body[data-scheda=dungeon] #right { visibility: visible; pointer-events: auto; }
+  /* altezze fisse anche a scheda nascosta: la mappa nasce già con le sue misure */
+  #stageWrap { bottom: auto; height: 48%; }
+  #right { top: 48%; border-top: 2px solid var(--amber-d); }
+  body.mappa-intera #stageWrap { height: 100%; }
+  body.mappa-intera #right { visibility: hidden !important; pointer-events: none !important; }
   #left { padding: 12px calc(12px + env(safe-area-inset-right)) 18px calc(12px + env(safe-area-inset-left)); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   #panel { padding: 12px calc(12px + env(safe-area-inset-right)) 24px calc(12px + env(safe-area-inset-left)); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; overflow-wrap: anywhere; }
   #left { overflow-wrap: anywhere; }
@@ -39,13 +44,13 @@
   #barraSchede button.on { color: var(--amber); background: #1d1812; border-top-color: var(--amber); }
   #barraSchede .pallino { position: absolute; top: 5px; left: calc(50% + 9px); width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px #1a140e; animation: pulse 1.2s infinite; }
 
-  /* ---- mappa a tutto schermo, dadi in fondo alla scheda ---- */
+  /* ---- mappa, con i dadi in fondo al suo riquadro ---- */
   #stageWrap { display: flex; flex-direction: column; }
   #mapView { position: relative; inset: auto; flex: 1; min-height: 0; overflow: hidden; }
   #stageTop { top: 8px; justify-content: flex-start; padding: 0 8px; gap: 6px; }
   .seg { padding: 2px; }
   .seg button { min-height: 44px; min-width: 44px; padding: 5px 12px; font-size: 15px; }
-  #espToggle { display: block; }
+  #espToggle, #mappaIntera { display: block; }
   #stageTop:not(.esp-aperto) > .seg:nth-of-type(2) { display: none; }
   #tileTools { flex: 0 1 100%; flex-wrap: wrap; justify-content: flex-start; }
   #tileTools .tname { max-width: 100%; padding: 0 6px; }
@@ -55,10 +60,20 @@
   #diceBar input[type=text] { grid-column: 1 / 3; width: 100%; }
   #diceBar #diceGo { grid-column: 3; }
   #diceBar label.chk { grid-column: 4; margin: 0; flex-direction: column; justify-content: center; gap: 2px; text-align: center; font-size: 11.5px; line-height: 1.1; min-height: 44px; }
+  /* vista divisa: dadi su una riga sola, la formula libera resta nella mappa a tutto schermo */
+  body:not(.mappa-intera) #diceBar { grid-template-columns: repeat(4, 1fr) auto; padding-top: 4px; padding-bottom: 4px; }
+  body:not(.mappa-intera) #diceBar input[type=text], body:not(.mappa-intera) #diceBar #diceGo { display: none; }
+  body:not(.mappa-intera) #diceBar label.chk { grid-column: auto; min-width: 56px; }
+  /* nella vista divisa la mappa è bassa: comandi più piccoli e, per la stanza, su una riga sola (il nome è nel pannello) */
+  body:not(.mappa-intera) #stageTop { top: 4px; gap: 4px; }
+  body:not(.mappa-intera) #stageTop .seg button { min-height: 36px; min-width: 36px; padding: 2px 8px; }
+  body:not(.mappa-intera) #tileTools { flex-wrap: nowrap; overflow-x: auto; }
+  body:not(.mappa-intera) #tileTools .tname { display: none; }
+  body:not(.mappa-intera) #tileTools label.chk { min-height: 36px; gap: 4px; font-size: 13px; }
   #rollLog { position: fixed; z-index: 7; left: calc(8px + env(safe-area-inset-left)); bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 8px); max-width: calc(100% - 16px); }
-  body[data-scheda=mappa] #rollLog { bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 118px); }
+  body.mappa-intera[data-scheda=dungeon] #rollLog { bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 118px); }
   .roll { padding: 4px 10px; }
-  body:not([data-scheda=mappa]) #rollLog .roll.old { display: none; }   /* fuori dalla mappa restano solo i tiri recenti */
+  body:not(.mappa-intera) #rollLog .roll.old { display: none; }   /* fuori dalla mappa intera restano solo i tiri recenti */
 
   /* ---- finestre: foglio che sale dal basso ---- */
   .backdrop { align-items: end; padding: 0; padding-top: calc(env(safe-area-inset-top) + 10px); }
@@ -129,5 +144,9 @@
   #diceBar { grid-template-columns: repeat(4, auto) 1fr auto auto; padding-top: 4px; padding-bottom: 4px; }
   #diceBar input[type=text], #diceBar #diceGo, #diceBar label.chk { grid-column: auto; }
   #diceBar label.chk { flex-direction: row; min-width: 70px; }
-  body[data-scheda=mappa] #rollLog { bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 64px); }
+  body.mappa-intera[data-scheda=dungeon] #rollLog { bottom: calc(var(--barra) + env(safe-area-inset-bottom) + 64px); }
+  /* in orizzontale la divisione è affiancata: mappa a sinistra, pannello a destra */
+  #stageWrap { height: 100%; right: 50%; }
+  #right { top: 0; left: 50%; border-top: 0; border-left: 2px solid var(--amber-d); }
+  body.mappa-intera #stageWrap { right: 0; }
 }

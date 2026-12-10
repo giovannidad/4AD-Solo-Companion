@@ -10,7 +10,6 @@ import * as P from './profondita.js';
 import * as AL from './aldila.js';
 import * as table from './map2d.js';
 import * as M from './modulo.js';
-import * as Pixel from './pixel/vista.js';
 import { h, modal, toast, scelta, uid } from './util.js';
 
 const adv = () => S.adv;
@@ -39,8 +38,6 @@ export function presenta(def, avvisi = []) {
   const vivi = eroiVivi().filter(e => !e.merc), lv = vivi.map(e => e.livello);
   const l = def.livello, fuori = l && lv.length && (Math.max(...lv) < l.min || Math.min(...lv) > l.max);
   const nEroi = def.eroi && vivi.length && (vivi.length < def.eroi.min || vivi.length > def.eroi.max);
-  let pixel = Pixel.preferenza();
-  const aspetto = (valore, titolo, descr) => h('label', { class: 'chk' }, h('input', { type: 'radio', name: 'aspetto-mappa', checked: pixel === valore, onchange: () => { pixel = valore; } }), h('span', {}, h('b', {}, titolo), ` — ${descr}`));
   modal(def.nome, (b, close) => {
     b.append(...[
       h('p', { class: 'hint' }, [def.autore ? `di ${def.autore}` : null, def.licenza ? `licenza: ${def.licenza}` : null].filter(Boolean).join(' · ')),
@@ -54,13 +51,9 @@ export function presenta(def, avvisi = []) {
       nEroi ? h('p', { class: 'warn-box' }, `L'avventura è pensata per ${def.eroi.min === def.eroi.max ? def.eroi.min : `${def.eroi.min}-${def.eroi.max}`} eroi; il gruppo ne ha ${vivi.length}.`) : null,
       avvisi.length ? h('details', {}, h('summary', {}, `${avvisi.length} avviso/i del controllo`), h('ul', {}, avvisi.map(a => h('li', {}, a)))) : null,
       def.obiettivo ? h('p', {}, h('b', {}, 'Obiettivo: '), def.obiettivo) : null,
-      h('h4', {}, 'Aspetto della mappa'),
-      aspetto(false, 'Classica', 'foglio quadrettato con le tessere disegnate a matita'),
-      aspetto(true, 'Pixel art', 'dungeon con eroi e mostri come figurine che camminano da una stanza all’altra'),
-      h('p', { class: 'hint' }, 'Si può cambiare anche durante la partita, con il pulsante sopra la mappa.'),
       h('div', { class: 'row end' },
         h('button', { onclick: close }, 'Annulla'),
-        h('button', { class: 'primary', onclick: async () => { close(); Pixel.ricorda(pixel); if (await G.iniziaAvventura(def)) table.setView('fit'); } }, 'Inizia l’avventura'))].filter(Boolean));   // append(null) scriverebbe «null»
+        h('button', { class: 'primary', onclick: async () => { close(); if (await G.iniziaAvventura(def)) table.setView('fit'); } }, 'Inizia l’avventura'))].filter(Boolean));   // append(null) scriverebbe «null»
   }, { wide: true });
 }
 
@@ -68,7 +61,7 @@ export function presenta(def, avvisi = []) {
 export function riquadroAvvio() {
   const box = h('div', { class: 'card' },
     h('h4', {}, 'Avventura scritta'),
-    h('p', { class: 'hint' }, 'Un dungeon già disegnato, con stanze, mostri e tesori decisi dall’autore. Scegli una campagna, poi l’avventura e il gruppo. Le regole restano quelle del gioco. Solo qui, all’avvio, si può scegliere anche la mappa in pixel art. Formato descritto in docs/MODULI.md.'));
+    h('p', { class: 'hint' }, 'Un dungeon già disegnato, con stanze, mostri e tesori decisi dall’autore. Scegli una campagna, poi l’avventura e il gruppo. Le regole restano quelle del gioco. Formato descritto in docs/MODULI.md.'));
   const apriC = h('button', { class: 'primary', onclick: () => import('./campagne-narrative.js').then(m => m.apri()).catch(e => toast('Non riesco ad aprire le campagne: ' + (e.message || e), 'warn')) }, 'Campagne narrative…');
   const apri = async testo => {
     const r = leggiModulo(testo);
@@ -96,7 +89,7 @@ function creaTessera(s, ingresso = false) {
 
 /** Prepara lo stato dell'avventura scritta e restituisce la tessera d'ingresso (già inserita nell'avventura). */
 export function avviaModulo(def) {
-  adv().modulo = { def, off: M.scostamento(def), visitate: [], rivelate: [], pixel: Pixel.preferenza() };
+  adv().modulo = { def, off: M.scostamento(def), visitate: [], rivelate: [] };
   const s = def.stanze.find(x => x.tipo === 'ingresso'), t = creaTessera(s, true);
   t.contenuto = { testo: s.testo || 'Stanza d’ingresso.', vuota: true, ingresso: true };
   adv().modulo.visitate.push(s.id);

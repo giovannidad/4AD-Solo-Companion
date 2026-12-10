@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.24.0
+- **Telefono: mappa sopra e incontro sotto.** La barra in basso ha ora due schede, Gruppo e Dungeon. In Dungeon la mappa sta in alto e sotto ci sono il pannello di esplorazione, l'incontro, gli strumenti e il registro, senza dover cambiare scheda. Il pulsante ⤢ porta la mappa a tutto schermo (anche con la formula libera dei dadi) e poi torna alla vista divisa. Con il telefono in orizzontale mappa e pannello sono affiancati.
+- **Rimossa la vista pixel art:** la mappa è solo quella classica, e la scelta «Aspetto della mappa» all'avvio delle avventure scritte non c'è più. Le partite salvate restano valide.
+
 ## 1.23.1
 - **Correzione (app per telefono):** con una connessione lenta la schermata di avvio restava ferma su «Carico il tavolo…» senza mostrare l'avanzamento dell'aggiornamento né il pulsante «Continua senza aggiornare». Ora la barra avanza subito.
 - **Correzione (app per telefono):** se la connessione cadeva a metà di un aggiornamento, all'avvio successivo poteva entrare in uso una versione incompleta e l'app non partiva più senza rete. Ora un aggiornamento si applica solo se è stato scaricato per intero; altrimenti resta la versione precedente e si riprova al prossimo avvio.

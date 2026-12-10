@@ -14,7 +14,7 @@ const ICONE = {
   impostazioni: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'
 };
 const icona = k => h('span', { class: 'ic', 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24" width="24" height="24">${ICONE[k]}</svg>` });
-const SCHEDE = [['gruppo', 'Gruppo'], ['mappa', 'Mappa'], ['dungeon', 'Dungeon']];
+const SCHEDE = [['gruppo', 'Gruppo'], ['dungeon', 'Dungeon']];   // «Dungeon» = mappa sopra, pannello (incontro ecc.) sotto
 const memo = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* ok */ } } };
 
 // ---------------- dadi 3D: sui telefoni partono spenti, finché l'utente non sceglie ----------------
@@ -29,10 +29,10 @@ function dadiSuTelefono() {
 }
 
 // ---------------- barra in basso, menu, ripiego ----------------
-let barra = null, menuBtn = null, espToggle = null;
+let barra = null, menuBtn = null, espToggle = null, intera = null;
 let scheda = 'gruppo';
-const PALLINI = { gruppo: () => (S.adv?.esPendenti || []).length > 0, mappa: () => !!S.adv?.tessere?.some(t => t.pending), dungeon: () => !!S.adv?.incontro && S.adv.incontro.stato !== 'finito' };
-const TITOLI = { gruppo: 'Ci sono tiri esperienza da fare', mappa: 'C’è una stanza da posizionare sulla mappa', dungeon: 'Incontro in corso' };
+const PALLINI = { gruppo: () => (S.adv?.esPendenti || []).length > 0, dungeon: () => !!S.adv?.tessere?.some(t => t.pending) || (!!S.adv?.incontro && S.adv.incontro.stato !== 'finito') };
+const TITOLI = { gruppo: 'Ci sono tiri esperienza da fare', dungeon: 'Incontro in corso o stanza da posizionare' };
 
 export function vaiA(nome) {
   scheda = nome; document.body.dataset.scheda = nome; memo.set('fad-scheda', nome);
@@ -61,15 +61,21 @@ function monta() {
   $('#top').append(menuBtn);
   $$('.camp button').forEach(b => b.addEventListener('click', chiudiMenu));
   espToggle = h('button', { id: 'espToggle', title: 'Esporta la mappa o le schede', onclick: () => $('#stageTop').classList.toggle('esp-aperto') }, '⋯');
-  $('#stageTop .seg').append(espToggle);
+  // la mappa sta sopra il pannello: questo pulsante la porta a tutto schermo e poi torna alla vista divisa
+  intera = h('button', { id: 'mappaIntera', title: 'Mappa a tutto schermo / torna alla vista divisa', 'aria-pressed': 'false', onclick: () => {
+    intera.setAttribute('aria-pressed', String(document.body.classList.toggle('mappa-intera')));
+    setTimeout(() => table.setView('fit'), 60);
+  } }, '⤢');
+  $('#stageTop .seg').append(intera, espToggle);
   // il banner di acquisto va in fondo alla scheda Gruppo, il registro dei tiri resta visibile in ogni scheda
   $('#left').append($('#banner')); document.body.append($('#rollLog'));
   document.addEventListener('click', chiudiFuori);
-  vaiA(memo.get('fad-scheda') || 'gruppo'); pallini();
+  vaiA(memo.get('fad-scheda') === 'gruppo' || !memo.get('fad-scheda') ? 'gruppo' : 'dungeon'); pallini();
 }
 function smonta() {
   if (!barra) return;
-  barra.remove(); menuBtn.remove(); espToggle.remove(); barra = menuBtn = espToggle = null;
+  barra.remove(); menuBtn.remove(); espToggle.remove(); intera.remove(); barra = menuBtn = espToggle = intera = null;
+  document.body.classList.remove('mappa-intera');
   $('#stageTop')?.classList.remove('esp-aperto');
   $('#layout').after($('#banner')); $('#diceBar').after($('#rollLog'));
   document.removeEventListener('click', chiudiFuori);

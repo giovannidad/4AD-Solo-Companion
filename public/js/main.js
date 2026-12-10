@@ -5,7 +5,6 @@ import * as Splash from './avvio.js';
 import { R, S, caricaRegole, apriCampagna, onChange, modificato, emit, ordineMarcia, log, eroePerId } from './state.js';
 import { muoviGruppo, tileById, spostamento, stanzaSicura } from './game.js';
 import * as table from './map2d.js';
-import * as Pixel from './pixel/vista.js';
 import * as dice from './dice.js';
 import { renderGruppo } from './party.js';
 import { apriImpostazioni } from './impostazioni.js';
@@ -152,7 +151,6 @@ async function avvia() {
     await caricaRegole();
     Splash.progresso(0.75, 'Preparo il tavolo…');
     table.initMap($('#mapView')); table.setTileData(R.tiles, R.tilesSet); table.setSicuraFn(stanzaSicura);
-    Pixel.init($('#stageWrap'), $('#mapView'));
     // three.js e cannon-es (~1 MB) si scaricano in background: l'interfaccia parte subito e i primi tiri sono virtuali
     if (!LEGGERA) import('./table3d.js').then(m => { m.initTable($('#diceLayer')); dice.collegaTavolo(m); }).catch(e => console.error('dadi 3D', e));
     table.onTileChange(() => modificato('avventura'));
@@ -181,10 +179,7 @@ async function avvia() {
   $('#qualita').value = QUALITA;
   $('#qualita').onchange = e => { localStorage.setItem('fad-qualita', e.target.value); location.reload(); };
   if (LEGGERA) { $('#dicePhys').checked = false; $('#dicePhys').disabled = true; $('#diceLayer').remove(); }
-  $$('#stageTop [data-view]').forEach(b => b.onclick = () => (Pixel.attiva() ? Pixel.setView(b.dataset.view) : table.setView(b.dataset.view)));
-  const bPx = $('#pixelBtn'), aggPx = () => { bPx.parentElement.classList.toggle('hidden', !Pixel.disponibile()); bPx.classList.toggle('on', Pixel.attiva()); bPx.textContent = Pixel.attiva() ? 'Mappa classica' : 'Pixel art'; };
-  bPx.onclick = () => Pixel.scegli(!Pixel.attiva());
-  document.addEventListener('pixel-cambiato', aggPx); onChange(aggPx); aggPx();
+  $$('#stageTop [data-view]').forEach(b => b.onclick = () => table.setView(b.dataset.view));
   $$('#tabs button').forEach(b => b.onclick = () => apriTab(b.dataset.tab));
   document.addEventListener('apri-tab', e => apriTab(e.detail));
   document.addEventListener('campagne-cambiate', async e => { await caricaElencoCampagne(e.detail); await selezionaCampagna(e.detail); });

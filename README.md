@@ -37,7 +37,8 @@ Indirizzo: **https://giovannidad.github.io/4AD-Solo-Companion/**
 Questa versione non usa il server: le campagne si salvano nella memoria del browser del dispositivo e, dopo il primo caricamento, funziona anche offline.
 All'avvio la schermata iniziale (logo e barra di avanzamento) cerca gli aggiornamenti: se c'è una versione nuova la scarica e la applica da sola.
 Il browser può cancellare quei dati (soprattutto su iPhone): ogni tanto usa «Esporta campagna» nelle Impostazioni; con «Importa campagna» la ritrovi su un altro dispositivo.
-La cooperativa online richiede il server e non è disponibile. L'interfaccia per telefono (barra in basso, mappa al tocco) è stata provata finora solo
+La cooperativa online richiede il server e non è disponibile. Sul telefono la barra in basso ha due schede, Gruppo e Dungeon: nella seconda la mappa sta in alto e il pannello (esplorazione, incontro, strumenti,
+registro) sotto; il pulsante ⤢ porta la mappa a tutto schermo. L'interfaccia per telefono è stata provata finora solo
 nel browser del computer, con la finestra ridimensionata: non su un telefono vero. Dettagli in `docs/ARCHITETTURA.md`.
 
 ## Avvio rapido (sviluppo)
