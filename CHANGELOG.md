@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.24.2
+- **Correzione (app per telefono):** dopo un aggiornamento la barra in basso poteva non vedersi finché non si chiudeva e riapriva l'app.
+
 ## 1.24.1
 - **La mappa si apre sui personaggi:** all'avvio dell'app, e quando si cambia campagna, la vista è centrata sul gruppo e ingrandita quanto basta per vederlo bene. «Adatta» mostra come prima tutto il foglio.
 

@@ -6,7 +6,9 @@
   :root { --barra: 58px; }
   html { overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  body { height: 100vh; height: 100dvh; overflow: hidden; }
+  /* agganciato ai bordi, senza calcolare l'altezza: con vh/dvh, dopo la ricarica automatica che applica un aggiornamento,
+     l'app installata sul telefono poteva risultare più alta dello schermo e la barra in basso finiva fuori */
+  body { position: fixed; inset: 0; width: auto; height: auto; overflow: hidden; }
   button, a, select, summary, label { -webkit-tap-highlight-color: transparent; }
 
   /* ---- intestazione compatta + menu «⋯» ---- */
